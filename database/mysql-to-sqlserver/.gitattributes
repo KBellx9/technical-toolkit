@@ -1,0 +1,4 @@
+# The runner allowlist pins the exact bytes of each reviewed package.
+/standard_types_baseline_001.dtsx -text
+/standard_types_precision_001.dtsx -text
+/standard_types_utc_001.dtsx -text

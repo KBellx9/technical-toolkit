@@ -292,8 +292,161 @@ PowerShell script is planned.
 - Additional Connector/NET versions
 - Automated SSIS package correction
 
+## Baseline 001 - December 4, 2026
+
+The original `standard_types_baseline_001.dtsx` package ran once through
+registered x64 ManagedDTS 160 using in-memory credential injection.
+The runner verified the destination was absent before execution.
+SSIS returned `Success` with zero error events, and the runner exited
+with code `0`. The package SHA-256 matched the reviewed baseline before
+and after execution.
+
+The validator checked the MySQL `migration_test.standard_types` fixture
+and SQL Server `migration_test.dbo.standard_types_baseline_001`.
+There was one destination row with ID `1`. All 111 schema checks,
+all 5 row checks, and 20 of 22 value checks passed. The validator
+exited with code `1` for the two temporal discrepancies below.
+
+| Column | MySQL fixture value | SQL Server value |
+| --- | --- | --- |
+| `test_datetime` | `2026-11-25 12:30:45.123456` | `2026-11-25 12:30:45.123000` |
+| `test_timestamp` | `2026-11-25 12:30:45.123456` (UTC) | `2026-11-25 07:30:45.123000` |
+
+Both destination columns were `datetime2(6)`, and both values lost
+microseconds. The five-hour `TIMESTAMP` difference is consistent with
+the previously observed MySQL default-session wall time. SQL Server
+`datetime2` carries no time-zone offset. The destination was left in
+place for inspection.
+
+## Precision 001 - Prepared, execution pending
+
+`standard_types_precision_001.dtsx` was derived from the reviewed
+Baseline 001 package. It has a new package ID
+`{EE78A36D-87E9-4EE3-BAAD-FB18A1C6E86F}` and SHA-256
+`CA19A44527FE8540C77F7F42241B1FBCD6E23EDBDE96B1002C8A04A2BE6FAF74`.
+The preparation SQL task and the OLE DB destination `OpenRowset`
+both target `[dbo].[standard_types_precision_001]`. The destination
+component name and its internal references were renamed together.
+
+For **each** of `test_datetime` and `test_timestamp`:
+
+| Metadata location | XML change |
+| --- | --- |
+| ADO.NET source regular output, external metadata, and error output | Changed `dataType="dbTimeStamp"` to `dataType="dbTimeStamp2"` and added `scale="6"` at all three locations. |
+| OLE DB destination input | Changed `cachedDataType="dbTimeStamp"` to `cachedDataType="dbTimeStamp2"` and added `cachedScale="6"`. |
+| OLE DB destination external metadata | Changed `dataType="dbTimeStamp"` to `dataType="dbTimeStamp2"` and retained its existing `scale="6"`. |
+
+An offline comparison verified all ten metadata changes, the unchanged
+source query, connection managers, package protection, and baseline hash.
+The SQL declarations remain `datetime2(6)` and `test_date` keeps its
+baseline metadata. Registered x64 ManagedDTS 160 loaded the copy
+without execution. No database objects were changed.
+
+The precision-only expectation is `12:30:45.123456` for `DATETIME`
+and `07:30:45.123456` for `TIMESTAMP` if the baseline session offset
+repeats. The UTC comparison can still flag the latter. Full precision
+at the destination remains unverified.
+
+The runner currently accepts Baseline 001 only. To admit the new package,
+bind a reviewed package ID to its fixed project-relative path, SHA-256,
+and fully qualified destination in a code-owned allowlist. Use that
+same entry for the package load, both destination-absence queries, and
+the hash checks before and after the run. Keep the existing database and
+account checks, package protection checks, credential pipe, and explicit
+execution mode. The new package still needs its own authorized preflight
+and execution.
+
+### Precision 001 execution - December 4, 2026
+
+The MySQL fixture schema and its single row passed verification. The
+registered x64 ManagedDTS 160 runner authenticated both connection
+managers using in-memory credentials and verified that
+`migration_test.dbo.standard_types_precision_001` was absent. The
+precision package ran once. SSIS returned `Success` with zero error
+events, and the runner exited with code `0`.
+
+| Column | MySQL fixture | Baseline 001 | Precision 001 |
+| --- | --- | --- | --- |
+| `test_datetime` | `2026-11-25 12:30:45.123456` | `2026-11-25 12:30:45.123000` | `2026-11-25 12:30:45.123456` |
+| `test_timestamp` | `2026-11-25 12:30:45.123456` (UTC) | `2026-11-25 07:30:45.123000` | `2026-11-25 07:30:45.123456` |
+
+Both destination columns preserved all six fractional-second digits.
+The validator passed all 111 schema checks, all five row checks, and
+21 of 22 value checks. It returned code `1` for the existing five-hour
+`TIMESTAMP` displacement against UTC. Baseline 001 passed 20 of 22
+value checks. The precision run introduced no additional discrepancies
+within this fixture.
+
+Both package SHA-256 hashes matched their reviewed values before and
+after execution. The baseline destination was left in place, and the
+`TIMESTAMP` time-zone behavior was left unresolved.
+
+## UTC 001 - Prepared, execution pending
+
+`standard_types_utc_001.dtsx` was derived from Precision 001 and targets
+`migration_test.dbo.standard_types_utc_001`. Its reviewed SHA-256 is
+`C0081742C9BEBD88ADD3BB1EE412D86DF9B9F2C7B201A32041F103F230DF2D40`.
+The runner allowlist binds that file and hash to the UTC destination.
+
+The source query explicitly lists all 22 columns in the original
+order with the original names. The only transformed projection is:
+
+```sql
+TIMESTAMPADD(
+    MICROSECOND,
+    CAST(UNIX_TIMESTAMP(test_timestamp) * 1000000 AS SIGNED),
+    CAST('1970-01-01 00:00:00.000000' AS DATETIME(6))
+) AS test_timestamp
+```
+
+Connector/NET 26.7 returned this expression as `DATETIME` at scale 6,
+with the fixture value `2026-11-25 12:30:45.123456` UTC. The copy retains
+all ten Precision 001 `DT_DBTIMESTAMP2` scale-6 entries. Reversing the
+query, destination and package identity edits reproduces Precision 001
+byte-for-byte. End-to-end migration results are pending.
+
+### UTC 001 execution - December 4, 2026
+
+The MySQL fixture schema and its single row passed verification.
+The registered x64 ManagedDTS 160 runner authenticated both connection
+managers using in-memory credentials and verified that
+`migration_test.dbo.standard_types_utc_001` was absent. The package
+ran once. SSIS returned `Success` with zero error events, and the
+runner exited with code `0`.
+
+| SQL Server value for row 1 | Baseline 001 | Precision 001 | UTC 001 |
+| --- | --- | --- | --- |
+| `test_datetime` | `2026-11-25 12:30:45.123000` | `2026-11-25 12:30:45.123456` | `2026-11-25 12:30:45.123456` |
+| `test_timestamp` | `2026-11-25 07:30:45.123000` | `2026-11-25 07:30:45.123456` | `2026-11-25 12:30:45.123456` |
+
+The UTC query projection preserved the source `TIMESTAMP` value in UTC
+with all six fractional-second digits. SQL Server stores the result
+as `datetime2(6)` without a time-zone offset. `DATETIME` and all other
+fixture values matched. The validator exited with code `0`, passing
+111 schema checks, five row checks, and all 22 value checks, compared
+with 20 of 22 for Baseline 001 and 21 of 22 for Precision 001.
+
+All three package SHA-256 hashes matched their reviewed values before
+and after execution. Both prior destinations remained in place, and the
+runner did not retry the migration.
+
 ## References
 
 - [Integration Services Data Types](https://learn.microsoft.com/en-us/sql/integration-services/data-flow/integration-services-data-types)
 - [DTExec Utility](https://learn.microsoft.com/en-us/sql/integration-services/packages/dtexec-utility)
 - [MySQL Connector/NET Documentation](https://dev.mysql.com/doc/connector-net/en/)
+
+## Publication package hashes
+
+The execution records above refer to the original package bytes. For public
+publication, the `DTS:CreatorName` and `DTS:CreatorComputerName` values in
+each reviewed package were cleared. Reinstating those two values reproduced
+the original bytes exactly. No functional metadata changed, and none of the
+publication copies was executed. The runner allowlist now pins these
+publication SHA-256 hashes:
+
+| Package | Publication SHA-256 |
+| --- | --- |
+| `standard_types_baseline_001.dtsx` | `BDA8147A895BBB94976969DE4F6072B462C69545F455E269199A79C24CF61A7C` |
+| `standard_types_precision_001.dtsx` | `BD4BEEE5DF97E2B97CAE716D921BFDEF5FBE7BCCE7F86DD232F13C7782996234` |
+| `standard_types_utc_001.dtsx` | `89EB630C7974010C835BA1373696B0DC1657791115E9CB7EAC89F9C76B00E0E6` |

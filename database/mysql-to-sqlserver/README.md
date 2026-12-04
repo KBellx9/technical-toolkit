@@ -26,7 +26,10 @@ Microsoft SSIS mapping files as structural templates.
 | --- | --- |
 | [MySqlToSSIS.xml](MySqlToSSIS.xml) | Maps MySQL source data types to intermediate SSIS data types. |
 | [MySqlToMSSql.xml](MySqlToMSSql.xml) | Defines corresponding SQL Server destination data types. |
-| [TEST_RESULTS.md](TEST_RESULTS.md) | Documents testing, validation, and technical findings. |
+| [test_results.md](test_results.md) | Historical migration notes and the three standard-types regression runs. |
+| [create_test_fixture.py](scripts/create_test_fixture.py) | Creates or verifies the project-owned MySQL fixture. |
+| [run_baseline_migration.ps1](scripts/run_baseline_migration.ps1) | Compiles and launches the reviewed-package SSIS runner. |
+| [validate_migration.py](scripts/validate_migration.py) | Checks the MySQL source and SQL Server destination without writing to either. |
 
 Both XML files contain 31 data type mapping entries.
 
@@ -40,11 +43,24 @@ Both XML files contain 31 data type mapping entries.
 - SQL Server Import and Export Wizard bundled with SSMS 21
 - Microsoft OLE DB Driver for SQL Server
 
+Package generation uses the SSMS 21 Wizard. The tested execution path uses
+registered **x64 SQL Server 2022 ManagedDTS 160** (assembly version
+`16.0.0.0`), 64-bit Windows PowerShell, and the Windows .NET Framework C#
+compiler. The Wizard and SSIS connection managers use Connector/NET
+`26.7.0.0` and Microsoft OLE DB Driver 18 (`18.7.4.0`).
+
+The fixture, credential helper, and validator use the Windows Python launcher
+with Python 3.13 and the `keyring`, `mysql-connector-python`, and `pyodbc`
+packages. The validator uses ODBC Driver 17 for SQL Server. Provision the
+existing `MySQL` and `SQLServer` Windows Credential Manager entries for
+`migration_agent` under the account that runs the tools.
+[Environment inventory](.agents/skills/migration-testing/references/environment.md)
+
 ## Installation
 
 1. Install [MySQL Connector/NET](https://dev.mysql.com/downloads/connector/net/)
 2. Copy both XML mapping files into the SSIS `MappingFiles`
-   directory
+   directory after obtaining approval to change the installed mapping files.
 
 ### Verified Installation Directory (SSMS 21)
 
@@ -54,19 +70,63 @@ Both XML files contain 31 data type mapping entries.
 the SSMS or SSIS version. If the Import and Export Wizard
 is already running, restart it to load the new mapping files.
 
-## Usage
+## Migration testing workflow
 
-1. In SSMS, right-click the destination database and select
-   **Tasks > Import Data**
-2. Select **.NET Framework Data Provider for MySQL**
-   as the source provider
-3. Configure the MySQL connection
-4. Select **Microsoft OLE DB Driver for SQL Server**
-   as the destination provider
-5. Configure the SQL Server connection
-6. Specify a SQL query to retrieve the source data
-7. Review the destination table name and column mappings
-8. Execute the import
+Use only the designated MySQL and SQL Server `migration_test` databases
+with `migration_agent`. Run commands from this project directory.
+
+1. Create or verify the MySQL fixture with
+   `py -3 -B scripts/create_test_fixture.py`. The fixture has 22 columns and
+   one row keyed by `id=1`. The script verifies an existing fixture and
+   refuses unrelated or incompatible tables.
+2. In SSMS 21, select **Tasks > Import Data** on the SQL Server test database.
+   Use **.NET Framework Data Provider for MySQL** as the source and
+   **Microsoft OLE DB Driver for SQL Server** as the destination. Review the
+   query, target table, and column mappings. On **Save and Run Package**,
+   clear **Run immediately** and save a local `.dtsx` with **Do not save
+   sensitive data** (`DontSaveSensitive`).
+3. Keep the unmodified Wizard package as the baseline. Apply corrections in
+   a separate copy. For each fresh run, review the source query, preparation
+   SQL, destination rowset, connection settings, and package protection, then
+   bind the filename, SHA-256, and exact fresh `dbo` destination in the
+   runner allowlist. The three retained packages have already populated
+   their destinations. The runner refuses existing targets.
+4. Run preflight and review the result. With explicit execution approval,
+   run the same package in `Execute` mode. After SSIS succeeds, validate
+   the exact target table and record the results.
+
+```powershell
+$package = 'your-reviewed-package.dtsx'
+$destination = 'your_reviewed_destination'
+
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\run_baseline_migration.ps1 -Mode Preflight -Package $package
+# After successful preflight and explicit execution approval:
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\run_baseline_migration.ps1 -Mode Execute -Package $package
+# After successful execution:
+py -3 -B scripts/validate_migration.py --schema dbo --table $destination
+```
+
+The validator exits `0` on a match, `1` for a validation failure such as
+an absent destination or mismatched values, and `2` for an operational error.
+Run the offline validator suite with `py -3 -B -m unittest discover -s tests -v`.
+
+### Security controls and limits
+
+- The runner checks package SHA-256 before and after each operation and
+  checks the declared destination, local endpoints, database names, and
+  account. Preflight authenticates both SSIS connection managers and checks
+  destination absence with read-only queries.
+- Credentials travel through redirected private pipes to in-memory connection
+  managers. The runner disables package logging, reports sanitized diagnostics,
+  and sets `Persist Security Info=False` for SQL Server. Passwords remain
+  present in process memory during authentication. The pipe guard does not
+  authenticate callers, and these controls do not protect against process
+  inspection or a compromised Windows account.
+- The reviewed destination connections use `Trust Server Certificate=True`
+  on localhost. Outside this test setup, review TLS certificate validation.
+  Destination absence can change between the check and table creation, and
+  a failed execution can leave a partial table. Inspect the result before
+  authorizing another run.
 
 ## Verified Destination Data Type Mappings
 
@@ -113,7 +173,7 @@ observed during Connector/NET metadata processing.
 | 752 | TEXT, MEDIUMTEXT, LONGTEXT | NVARCHAR(MAX) |
 | 753 | VARBINARY | VARBINARY(n) |
 
-## Validation
+## Regression results
 
 Successfully imported five tables from an existing MySQL
 database and a dedicated 22-column standard data type
@@ -124,32 +184,47 @@ definitions, signed integer boundary values, decimal
 precision, binary values, and execution of SQL queries
 against the imported data.
 
-Detailed findings are available in
-[TEST_RESULTS.md](TEST_RESULTS.md).
+The December 4, 2026 regression covered one representative row in the
+22-column fixture. All three destinations passed 111 schema checks and
+five row checks.
 
-## Temporal Precision
+| Reviewed package | Value checks | Temporal result |
+| --- | --- | --- |
+| `standard_types_baseline_001.dtsx` | 20/22 | Both temporal values lost microseconds. `TIMESTAMP` also shifted five hours. |
+| `standard_types_precision_001.dtsx` | 21/22 | Both retained six digits. The `TIMESTAMP` shift remained. |
+| `standard_types_utc_001.dtsx` | 22/22 | Both matched the fixture, including UTC `TIMESTAMP` and all six digits. |
 
-The Import and Export Wizard was found to assign
-DT_DBTIMESTAMP to temporal data flow columns despite
-correctly generating DATETIME2(6) destination columns.
+See [test_results.md](test_results.md) for historical results, exact values,
+package metadata changes, and reviewed hashes.
 
-This resulted in fractional-second precision loss beyond
-three digits.
+## Temporal conventions
 
-A package-level correction using DT_DBTIMESTAMP2
-successfully preserved all six fractional-second digits.
+- **MySQL `TIMESTAMP`** represents an instant. Project it to UTC in the
+  source query and store the UTC clock value in SQL Server `datetime2(6)`.
+  SQL Server `datetime2` carries no offset, so consumers must interpret
+  this column as UTC.
+- **MySQL `DATETIME`** represents a wall-clock value. Keep the original
+  clock value and apply no time-zone conversion.
 
-An automated PowerShell correction utility is planned.
-The XML mapping files alone do not resolve this issue.
+The Wizard generated `DT_DBTIMESTAMP` in the data flow even when the
+destination was `datetime2(6)`. The tested package correction uses
+`DT_DBTIMESTAMP2` at scale 6. The UTC package also replaces the
+`test_timestamp` projection with a conversion from its stored Unix epoch,
+preserving the original column name and order. Both corrections are
+package-level changes. [Verified UTC projection](test_results.md#utc-001---prepared-execution-pending)
 
-## Known Limitations
+## Coverage limits and untested cases
 
 - Temporal precision beyond milliseconds requires an
   additional package-level correction
-- Not all mapping entries or supported value ranges have
-  been fully tested
-- Unsigned integers and specialized data types require
-  further validation
+- The regression verifies representative values only. Untested boundaries
+  include unsigned integer widths and maxima, signed maxima, overflow,
+  high-precision decimals, floating-point extremes, and NULL handling.
+- Untested specialized types include BIT and BOOLEAN, ENUM and SET, JSON,
+  TIME and extended durations, spatial values, and the additional BLOB sizes.
+- Empty values, supplementary Unicode, maximum text and binary lengths,
+  temporal range limits, different fractional scales, DST transitions,
+  and other session time zones require separate coverage.
 - MySQL and SQL Server data type ranges, encodings, and
   temporal semantics differ
 - Primary keys, foreign keys, indexes, defaults, and other

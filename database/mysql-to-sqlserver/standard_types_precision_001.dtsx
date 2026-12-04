@@ -1,0 +1,943 @@
+<?xml version="1.0"?>
+<DTS:Executable xmlns:DTS="www.microsoft.com/SqlServer/Dts"
+  DTS:refId="Package"
+  DTS:CreationDate="12/4/2026 2:33:38 AM"
+  DTS:CreationName="Microsoft.Package"
+  DTS:CreatorComputerName=""
+  DTS:CreatorName=""
+  DTS:Description="SSIS Package Description"
+  DTS:DTSID="{EE78A36D-87E9-4EE3-BAAD-FB18A1C6E86F}"
+  DTS:ExecutableType="Microsoft.Package"
+  DTS:LastModifiedProductVersion="17.0.817.0"
+  DTS:LocaleID="1033"
+  DTS:MaxErrorCount="0"
+  DTS:ObjectName="standard_types_precision_001"
+  DTS:ProtectionLevel="0"
+  DTS:VersionGUID="{F2761B29-DC83-4656-90F0-7E70BFFA8987}">
+  <DTS:Property
+    DTS:Name="PackageFormatVersion">8</DTS:Property>
+  <DTS:ConnectionManagers>
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[DestinationConnectionOLEDB]"
+      DTS:CreationName="OLEDB"
+      DTS:DTSID="{ED3A9F9B-B297-46A3-9609-9E3EF18A89EE}"
+      DTS:ObjectName="DestinationConnectionOLEDB">
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:ConnectRetryCount="1"
+          DTS:ConnectRetryInterval="5"
+          DTS:ConnectionString="Data Source=localhost;User ID=migration_agent;Initial Catalog=migration_test;Provider=MSOLEDBSQL.1;Persist Security Info=True;Initial File Name=&quot;&quot;;Trust Server Certificate=True;Server SPN=&quot;&quot;;Authentication=&quot;&quot;;Access Token=&quot;&quot;;">
+          <DTS:Password
+            DTS:Name="Password"
+            Sensitive="1"></DTS:Password>
+        </DTS:ConnectionManager>
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[SourceConnectionAdoNET]"
+      DTS:CreationName="ADO.NET:MySql.Data.MySqlClient.MySqlConnection, MySql.Data, Version=26.7.0.0, Culture=neutral, PublicKeyToken=c5687fc88969c44d"
+      DTS:DTSID="{897CB107-D5BB-45FE-9C5D-F5DCCD4A868C}"
+      DTS:ObjectName="SourceConnectionAdoNET">
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:ConnectionString="server=localhost;user id=migration_agent;database=migration_test;">
+          <DTS:Password
+            DTS:Name="password"
+            Sensitive="1"></DTS:Password>
+        </DTS:ConnectionManager>
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+  </DTS:ConnectionManagers>
+  <DTS:Variables />
+  <DTS:Executables>
+    <DTS:Executable
+      DTS:refId="Package\Data Flow Task 1"
+      DTS:CreationName="Microsoft.Pipeline"
+      DTS:DelayValidation="True"
+      DTS:DTSID="{A5CFF630-C805-4C5E-B9F9-278CFA9145CA}"
+      DTS:ExecutableType="Microsoft.Pipeline"
+      DTS:FailPackageOnFailure="True"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Data Flow Task 1"
+      DTS:TaskContact="Performs high-performance data extraction, transformation and loading;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <pipeline
+          defaultBufferSize="3145728"
+          version="1">
+          <components>
+            <component
+              refId="Package\Data Flow Task 1\Destination - standard_types_precision_001"
+              componentClassID="Microsoft.OLEDBDestination"
+              contactInfo="OLE DB Destination;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;4"
+              description="OLE DB Destination"
+              name="Destination - standard_types_precision_001"
+              usesDispositions="true"
+              validateExternalMetadata="False"
+              version="4">
+              <properties>
+                <property
+                  dataType="System.Int32"
+                  description="The number of seconds before a command times out.  A value of 0 indicates an infinite time-out."
+                  name="CommandTimeout">0</property>
+                <property
+                  dataType="System.String"
+                  description="Specifies the name of the database object used to open a rowset."
+                  name="OpenRowset">[dbo].[standard_types_precision_001]</property>
+                <property
+                  dataType="System.String"
+                  description="Specifies the variable that contains the name of the database object used to open a rowset."
+                  name="OpenRowsetVariable"></property>
+                <property
+                  dataType="System.String"
+                  description="The SQL command to be executed."
+                  name="SqlCommand"
+                  UITypeEditor="Microsoft.DataTransformationServices.Controls.ModalMultilineStringEditor"></property>
+                <property
+                  dataType="System.Int32"
+                  description="Specifies the column code page to use when code page information is unavailable from the data source."
+                  name="DefaultCodePage">1252</property>
+                <property
+                  dataType="System.Boolean"
+                  description="Forces the use of the DefaultCodePage property value when describing character data."
+                  name="AlwaysUseDefaultCodePage">false</property>
+                <property
+                  dataType="System.Int32"
+                  description="Specifies the mode used to access the database."
+                  name="AccessMode"
+                  typeConverter="AccessMode">3</property>
+                <property
+                  dataType="System.Boolean"
+                  description="Indicates whether the values supplied for identity columns will be copied to the destination. If false, values for identity columns will be auto-generated at the destination. Applies only if fast load is turned on."
+                  name="FastLoadKeepIdentity">false</property>
+                <property
+                  dataType="System.Boolean"
+                  description="Indicates whether the columns containing null will have null inserted in the destination. If false, columns containing null will have their default values inserted at the destination. Applies only if fast load is turned on."
+                  name="FastLoadKeepNulls">false</property>
+                <property
+                  dataType="System.String"
+                  description="Specifies options to be used with fast load.  Applies only if fast load is turned on."
+                  name="FastLoadOptions">TABLOCK,CHECK_CONSTRAINTS</property>
+                <property
+                  dataType="System.Int32"
+                  description="Specifies when commits are issued during data insertion.  A value of 0 specifies that one commit will be issued at the end of data insertion.  Applies only if fast load is turned on."
+                  name="FastLoadMaxInsertCommitSize">2147483647</property>
+              </properties>
+              <connections>
+                <connection
+                  refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Connections[OleDbConnection]"
+                  connectionManagerID="Package.ConnectionManagers[DestinationConnectionOLEDB]"
+                  connectionManagerRefId="Package.ConnectionManagers[DestinationConnectionOLEDB]"
+                  description="The OLE DB runtime connection used to access the database."
+                  name="OleDbConnection" />
+              </connections>
+              <inputs>
+                <input
+                  refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input]"
+                  errorOrTruncationOperation="Insert"
+                  errorRowDisposition="FailComponent"
+                  hasSideEffects="true"
+                  name="Destination Input">
+                  <inputColumns>
+                    <inputColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].Columns[id]"
+                      cachedDataType="i4"
+                      cachedName="id"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[id]"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[id]" />
+                    <inputColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].Columns[test_tinyint]"
+                      cachedDataType="i1"
+                      cachedName="test_tinyint"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[test_tinyint]"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_tinyint]" />
+                    <inputColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].Columns[test_smallint]"
+                      cachedDataType="i2"
+                      cachedName="test_smallint"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[test_smallint]"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_smallint]" />
+                    <inputColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].Columns[test_mediumint]"
+                      cachedDataType="i4"
+                      cachedName="test_mediumint"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[test_mediumint]"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_mediumint]" />
+                    <inputColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].Columns[test_int]"
+                      cachedDataType="i4"
+                      cachedName="test_int"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[test_int]"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_int]" />
+                    <inputColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].Columns[test_bigint]"
+                      cachedDataType="i8"
+                      cachedName="test_bigint"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[test_bigint]"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_bigint]" />
+                    <inputColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].Columns[test_float]"
+                      cachedDataType="r4"
+                      cachedName="test_float"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[test_float]"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_float]" />
+                    <inputColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].Columns[test_double]"
+                      cachedDataType="r8"
+                      cachedName="test_double"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[test_double]"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_double]" />
+                    <inputColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].Columns[test_decimal]"
+                      cachedDataType="numeric"
+                      cachedName="test_decimal"
+                      cachedPrecision="15"
+                      cachedScale="4"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[test_decimal]"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_decimal]" />
+                    <inputColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].Columns[test_char]"
+                      cachedDataType="wstr"
+                      cachedLength="10"
+                      cachedName="test_char"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[test_char]"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_char]" />
+                    <inputColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].Columns[test_varchar]"
+                      cachedDataType="wstr"
+                      cachedLength="100"
+                      cachedName="test_varchar"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[test_varchar]"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_varchar]" />
+                    <inputColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].Columns[test_tinytext]"
+                      cachedDataType="wstr"
+                      cachedLength="255"
+                      cachedName="test_tinytext"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[test_tinytext]"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_tinytext]" />
+                    <inputColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].Columns[test_text]"
+                      cachedDataType="nText"
+                      cachedName="test_text"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[test_text]"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_text]" />
+                    <inputColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].Columns[test_mediumtext]"
+                      cachedDataType="nText"
+                      cachedName="test_mediumtext"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[test_mediumtext]"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_mediumtext]" />
+                    <inputColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].Columns[test_longtext]"
+                      cachedDataType="nText"
+                      cachedName="test_longtext"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[test_longtext]"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_longtext]" />
+                    <inputColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].Columns[test_date]"
+                      cachedDataType="dbTimeStamp"
+                      cachedName="test_date"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[test_date]"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_date]" />
+                    <inputColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].Columns[test_datetime]"
+                      cachedDataType="dbTimeStamp2" cachedScale="6"
+                      cachedName="test_datetime"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[test_datetime]"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_datetime]" />
+                    <inputColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].Columns[test_timestamp]"
+                      cachedDataType="dbTimeStamp2" cachedScale="6"
+                      cachedName="test_timestamp"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[test_timestamp]"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_timestamp]" />
+                    <inputColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].Columns[test_year]"
+                      cachedDataType="i2"
+                      cachedName="test_year"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[test_year]"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_year]" />
+                    <inputColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].Columns[test_binary]"
+                      cachedDataType="bytes"
+                      cachedLength="4"
+                      cachedName="test_binary"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[test_binary]"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_binary]" />
+                    <inputColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].Columns[test_varbinary]"
+                      cachedDataType="bytes"
+                      cachedLength="100"
+                      cachedName="test_varbinary"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[test_varbinary]"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_varbinary]" />
+                    <inputColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].Columns[test_blob]"
+                      cachedDataType="image"
+                      cachedName="test_blob"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[test_blob]"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_blob]" />
+                  </inputColumns>
+                  <externalMetadataColumns
+                    isUsed="True">
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[id]"
+                      dataType="i4"
+                      name="id" />
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[test_tinyint]"
+                      dataType="i1"
+                      name="test_tinyint" />
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[test_smallint]"
+                      dataType="i2"
+                      name="test_smallint" />
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[test_mediumint]"
+                      dataType="i4"
+                      name="test_mediumint" />
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[test_int]"
+                      dataType="i4"
+                      name="test_int" />
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[test_bigint]"
+                      dataType="i8"
+                      name="test_bigint" />
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[test_float]"
+                      dataType="r4"
+                      name="test_float" />
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[test_double]"
+                      dataType="r8"
+                      name="test_double" />
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[test_decimal]"
+                      dataType="numeric"
+                      name="test_decimal"
+                      precision="15"
+                      scale="4" />
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[test_char]"
+                      dataType="wstr"
+                      length="10"
+                      name="test_char" />
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[test_varchar]"
+                      dataType="wstr"
+                      length="100"
+                      name="test_varchar" />
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[test_tinytext]"
+                      dataType="wstr"
+                      length="255"
+                      name="test_tinytext" />
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[test_text]"
+                      dataType="nText"
+                      name="test_text" />
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[test_mediumtext]"
+                      dataType="nText"
+                      name="test_mediumtext" />
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[test_longtext]"
+                      dataType="nText"
+                      name="test_longtext" />
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[test_date]"
+                      dataType="dbTimeStamp"
+                      name="test_date" />
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[test_datetime]"
+                      dataType="dbTimeStamp2"
+                      name="test_datetime"
+                      scale="6" />
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[test_timestamp]"
+                      dataType="dbTimeStamp2"
+                      name="test_timestamp"
+                      scale="6" />
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[test_year]"
+                      dataType="i2"
+                      name="test_year" />
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[test_binary]"
+                      dataType="bytes"
+                      length="4"
+                      name="test_binary" />
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[test_varbinary]"
+                      dataType="bytes"
+                      length="100"
+                      name="test_varbinary" />
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input].ExternalColumns[test_blob]"
+                      dataType="image"
+                      name="test_blob" />
+                  </externalMetadataColumns>
+                </input>
+              </inputs>
+              <outputs>
+                <output
+                  refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Outputs[OLE DB Destination Error Output]"
+                  exclusionGroup="1"
+                  isErrorOut="true"
+                  name="OLE DB Destination Error Output"
+                  synchronousInputId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input]">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Outputs[OLE DB Destination Error Output].Columns[ErrorCode]"
+                      dataType="i4"
+                      lineageId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Outputs[OLE DB Destination Error Output].Columns[ErrorCode]"
+                      name="ErrorCode"
+                      specialFlags="1" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Outputs[OLE DB Destination Error Output].Columns[ErrorColumn]"
+                      dataType="i4"
+                      lineageId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Outputs[OLE DB Destination Error Output].Columns[ErrorColumn]"
+                      name="ErrorColumn"
+                      specialFlags="2" />
+                  </outputColumns>
+                  <externalMetadataColumns />
+                </output>
+              </outputs>
+            </component>
+            <component
+              refId="Package\Data Flow Task 1\Source - Query"
+              componentClassID="Microsoft.ManagedComponentHost"
+              contactInfo="Consumes data from SQL Server, OLE DB, ODBC, or Oracle, using the corresponding .NET Framework data provider. Use a Transact-SQL statement to define the result set. For example, extract data from SQL Server with the .NET Framework data provider for SQL Server.;Microsoft Corporation; Microsoft SQL Server; © Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;4"
+              description="Consumes data from SQL Server, OLE DB, ODBC, or Oracle, using the corresponding .NET Framework data provider. Use a Transact-SQL statement to define the result set. For example, extract data from SQL Server with the .NET Framework data provider for SQL Server."
+              name="Source - Query"
+              usesDispositions="true"
+              version="4">
+              <properties>
+                <property
+                  dataType="System.String"
+                  description="Specifies the SQL statement used by the component to extract data."
+                  expressionType="Notify"
+                  name="SqlCommand"
+                  UITypeEditor="Microsoft.DataTransformationServices.Controls.ModalMultilineStringEditor">SELECT *
+FROM migration_test.standard_types;</property>
+                <property
+                  dataType="System.Int32"
+                  description="The number of seconds before a command times out.  A value of 0 indicates an infinite time-out."
+                  name="CommandTimeout">30</property>
+                <property
+                  dataType="System.Boolean"
+                  description="Indicates whether to allow non-string external columns to be implicitly converted to strings at the output columns."
+                  name="AllowImplicitStringConversion">true</property>
+                <property
+                  dataType="System.String"
+                  description="The Source database table name."
+                  expressionType="Notify"
+                  name="TableOrViewName"
+                  UITypeEditor="Microsoft.DataTransformationServices.Controls.ModalMultilineStringEditor"></property>
+                <property
+                  dataType="System.Int32"
+                  description="Specify the mode to retrieve external column information"
+                  name="AccessMode"
+                  typeConverter="Microsoft.SqlServer.Dts.Pipeline.DataReaderSourceAdapter+EnumToStringConverter">2</property>
+                <property
+                  dataType="System.String"
+                  name="UserComponentTypeName">Microsoft.DataReaderSourceAdapter</property>
+              </properties>
+              <connections>
+                <connection
+                  refId="Package\Data Flow Task 1\Source - Query.Connections[IDbConnection]"
+                  connectionManagerID="Package.ConnectionManagers[SourceConnectionAdoNET]"
+                  connectionManagerRefId="Package.ConnectionManagers[SourceConnectionAdoNET]"
+                  description="Managed connection manager"
+                  name="IDbConnection" />
+              </connections>
+              <outputs>
+                <output
+                  refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output]"
+                  name="ADO NET Source Output">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[id]"
+                      dataType="i4"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[id]"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[id]"
+                      name="id"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_tinyint]"
+                      dataType="i1"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[test_tinyint]"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_tinyint]"
+                      name="test_tinyint"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_smallint]"
+                      dataType="i2"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[test_smallint]"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_smallint]"
+                      name="test_smallint"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_mediumint]"
+                      dataType="i4"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[test_mediumint]"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_mediumint]"
+                      name="test_mediumint"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_int]"
+                      dataType="i4"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[test_int]"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_int]"
+                      name="test_int"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_bigint]"
+                      dataType="i8"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[test_bigint]"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_bigint]"
+                      name="test_bigint"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_float]"
+                      dataType="r4"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[test_float]"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_float]"
+                      name="test_float"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_double]"
+                      dataType="r8"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[test_double]"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_double]"
+                      name="test_double"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_decimal]"
+                      dataType="numeric"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[test_decimal]"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_decimal]"
+                      name="test_decimal"
+                      precision="15"
+                      scale="4"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_char]"
+                      dataType="wstr"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[test_char]"
+                      length="10"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_char]"
+                      name="test_char"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_varchar]"
+                      dataType="wstr"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[test_varchar]"
+                      length="100"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_varchar]"
+                      name="test_varchar"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_tinytext]"
+                      dataType="wstr"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[test_tinytext]"
+                      length="255"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_tinytext]"
+                      name="test_tinytext"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_text]"
+                      dataType="nText"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[test_text]"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_text]"
+                      name="test_text"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_mediumtext]"
+                      dataType="nText"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[test_mediumtext]"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_mediumtext]"
+                      name="test_mediumtext"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_longtext]"
+                      dataType="nText"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[test_longtext]"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_longtext]"
+                      name="test_longtext"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_date]"
+                      dataType="dbTimeStamp"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[test_date]"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_date]"
+                      name="test_date"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_datetime]"
+                      dataType="dbTimeStamp2" scale="6"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[test_datetime]"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_datetime]"
+                      name="test_datetime"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_timestamp]"
+                      dataType="dbTimeStamp2" scale="6"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[test_timestamp]"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_timestamp]"
+                      name="test_timestamp"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_year]"
+                      dataType="i2"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[test_year]"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_year]"
+                      name="test_year"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_binary]"
+                      dataType="bytes"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[test_binary]"
+                      length="4"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_binary]"
+                      name="test_binary"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_varbinary]"
+                      dataType="bytes"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[test_varbinary]"
+                      length="100"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_varbinary]"
+                      name="test_varbinary"
+                      truncationRowDisposition="FailComponent" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_blob]"
+                      dataType="image"
+                      errorOrTruncationOperation="Conversion"
+                      errorRowDisposition="FailComponent"
+                      externalMetadataColumnId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[test_blob]"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].Columns[test_blob]"
+                      name="test_blob"
+                      truncationRowDisposition="FailComponent" />
+                  </outputColumns>
+                  <externalMetadataColumns
+                    isUsed="True">
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[id]"
+                      dataType="i4"
+                      name="id" />
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[test_tinyint]"
+                      dataType="i1"
+                      name="test_tinyint" />
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[test_smallint]"
+                      dataType="i2"
+                      name="test_smallint" />
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[test_mediumint]"
+                      dataType="i4"
+                      name="test_mediumint" />
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[test_int]"
+                      dataType="i4"
+                      name="test_int" />
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[test_bigint]"
+                      dataType="i8"
+                      name="test_bigint" />
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[test_float]"
+                      dataType="r4"
+                      name="test_float" />
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[test_double]"
+                      dataType="r8"
+                      name="test_double" />
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[test_decimal]"
+                      dataType="numeric"
+                      name="test_decimal"
+                      precision="15"
+                      scale="4" />
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[test_char]"
+                      dataType="wstr"
+                      length="10"
+                      name="test_char" />
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[test_varchar]"
+                      dataType="wstr"
+                      length="100"
+                      name="test_varchar" />
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[test_tinytext]"
+                      dataType="wstr"
+                      length="255"
+                      name="test_tinytext" />
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[test_text]"
+                      dataType="nText"
+                      name="test_text" />
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[test_mediumtext]"
+                      dataType="nText"
+                      name="test_mediumtext" />
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[test_longtext]"
+                      dataType="nText"
+                      name="test_longtext" />
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[test_date]"
+                      dataType="dbTimeStamp"
+                      name="test_date" />
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[test_datetime]"
+                      dataType="dbTimeStamp2" scale="6"
+                      name="test_datetime" />
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[test_timestamp]"
+                      dataType="dbTimeStamp2" scale="6"
+                      name="test_timestamp" />
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[test_year]"
+                      dataType="i2"
+                      name="test_year" />
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[test_binary]"
+                      dataType="bytes"
+                      length="4"
+                      name="test_binary" />
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[test_varbinary]"
+                      dataType="bytes"
+                      length="100"
+                      name="test_varbinary" />
+                    <externalMetadataColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output].ExternalColumns[test_blob]"
+                      dataType="image"
+                      name="test_blob" />
+                  </externalMetadataColumns>
+                </output>
+                <output
+                  refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output]"
+                  isErrorOut="true"
+                  name="ADO NET Source Error Output">
+                  <outputColumns>
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[id]"
+                      dataType="i4"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[id]"
+                      name="id" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[test_tinyint]"
+                      dataType="i1"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[test_tinyint]"
+                      name="test_tinyint" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[test_smallint]"
+                      dataType="i2"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[test_smallint]"
+                      name="test_smallint" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[test_mediumint]"
+                      dataType="i4"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[test_mediumint]"
+                      name="test_mediumint" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[test_int]"
+                      dataType="i4"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[test_int]"
+                      name="test_int" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[test_bigint]"
+                      dataType="i8"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[test_bigint]"
+                      name="test_bigint" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[test_float]"
+                      dataType="r4"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[test_float]"
+                      name="test_float" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[test_double]"
+                      dataType="r8"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[test_double]"
+                      name="test_double" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[test_decimal]"
+                      dataType="numeric"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[test_decimal]"
+                      name="test_decimal"
+                      precision="15"
+                      scale="4" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[test_char]"
+                      dataType="wstr"
+                      length="10"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[test_char]"
+                      name="test_char" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[test_varchar]"
+                      dataType="wstr"
+                      length="100"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[test_varchar]"
+                      name="test_varchar" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[test_tinytext]"
+                      dataType="wstr"
+                      length="255"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[test_tinytext]"
+                      name="test_tinytext" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[test_text]"
+                      dataType="nText"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[test_text]"
+                      name="test_text" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[test_mediumtext]"
+                      dataType="nText"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[test_mediumtext]"
+                      name="test_mediumtext" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[test_longtext]"
+                      dataType="nText"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[test_longtext]"
+                      name="test_longtext" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[test_date]"
+                      dataType="dbTimeStamp"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[test_date]"
+                      name="test_date" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[test_datetime]"
+                      dataType="dbTimeStamp2" scale="6"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[test_datetime]"
+                      name="test_datetime" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[test_timestamp]"
+                      dataType="dbTimeStamp2" scale="6"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[test_timestamp]"
+                      name="test_timestamp" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[test_year]"
+                      dataType="i2"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[test_year]"
+                      name="test_year" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[test_binary]"
+                      dataType="bytes"
+                      length="4"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[test_binary]"
+                      name="test_binary" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[test_varbinary]"
+                      dataType="bytes"
+                      length="100"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[test_varbinary]"
+                      name="test_varbinary" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[test_blob]"
+                      dataType="image"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[test_blob]"
+                      name="test_blob" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[ErrorCode]"
+                      dataType="i4"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[ErrorCode]"
+                      name="ErrorCode"
+                      specialFlags="1" />
+                    <outputColumn
+                      refId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[ErrorColumn]"
+                      dataType="i4"
+                      lineageId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Error Output].Columns[ErrorColumn]"
+                      name="ErrorColumn"
+                      specialFlags="2" />
+                  </outputColumns>
+                  <externalMetadataColumns />
+                </output>
+              </outputs>
+            </component>
+          </components>
+          <paths>
+            <path
+              refId="Package\Data Flow Task 1.Paths[ADO NET Source Output]"
+              endId="Package\Data Flow Task 1\Destination - standard_types_precision_001.Inputs[Destination Input]"
+              name="ADO NET Source Output"
+              startId="Package\Data Flow Task 1\Source - Query.Outputs[ADO NET Source Output]" />
+          </paths>
+        </pipeline>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Preparation SQL Task 1"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:DTSID="{3A5CF0FC-606A-4AB4-9B08-372ADEE7CE92}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:FailPackageOnFailure="True"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Preparation SQL Task 1"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{ED3A9F9B-B297-46A3-9609-9E3EF18A89EE}"
+          SQLTask:SqlStatementSource="CREATE TABLE [dbo].[standard_types_precision_001] (&#xA;[id] int NOT NULL,&#xA;[test_tinyint] smallint NOT NULL,&#xA;[test_smallint] smallint NOT NULL,&#xA;[test_mediumint] int NOT NULL,&#xA;[test_int] int NOT NULL,&#xA;[test_bigint] bigint NOT NULL,&#xA;[test_float] real NOT NULL,&#xA;[test_double] float NOT NULL,&#xA;[test_decimal] decimal(15,4) NOT NULL,&#xA;[test_char] nchar(10) NOT NULL,&#xA;[test_varchar] nvarchar(100) NOT NULL,&#xA;[test_tinytext] nvarchar(max) NOT NULL,&#xA;[test_text] nvarchar(max) NOT NULL,&#xA;[test_mediumtext] nvarchar(max) NOT NULL,&#xA;[test_longtext] nvarchar(max) NOT NULL,&#xA;[test_date] date NOT NULL,&#xA;[test_datetime] datetime2(6) NOT NULL,&#xA;[test_timestamp] datetime2(6) NOT NULL,&#xA;[test_year] smallint NOT NULL,&#xA;[test_binary] binary(4) NOT NULL,&#xA;[test_varbinary] varbinary(100) NOT NULL,&#xA;[test_blob] varbinary(max) NOT NULL&#xA;)&#xA;GO&#xA;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask" />
+      </DTS:ObjectData>
+    </DTS:Executable>
+  </DTS:Executables>
+  <DTS:PrecedenceConstraints>
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[{34911547-784A-47F0-9C40-E26204F47093\}]"
+      DTS:CreationName=""
+      DTS:DTSID="{34911547-784A-47F0-9C40-E26204F47093}"
+      DTS:From="Package\Preparation SQL Task 1"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="{34911547-784A-47F0-9C40-E26204F47093}"
+      DTS:To="Package\Data Flow Task 1" />
+  </DTS:PrecedenceConstraints>
+</DTS:Executable>

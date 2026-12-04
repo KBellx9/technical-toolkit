@@ -1,0 +1,24 @@
+# Python caches and virtual environments
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+virtualenv/
+
+# Transient runner build and logs
+/scripts/BaselineMigrationRunner-*.exe
+/scripts/BaselineMigrationRunner-*.pdb
+*.log
+/logs/
+
+# Local configuration and credential material
+.env
+.env.*
+!.env.example
+*.local.config
+*.local.json
+*.local.xml
+*.local.dtsConfig
+credentials.local.*
+/secrets/
