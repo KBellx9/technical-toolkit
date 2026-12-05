@@ -21,13 +21,29 @@ data type mappings using Microsoft's migration tools.
 - Never display, log, or store database passwords.
 - Never modify database users or permissions.
 - Never modify system configuration.
-- Never modify files outside the project directory.
+- Keep file modifications inside the project directory by default. Explicit
+  user approval is required to modify an installed Microsoft mapping file
+  or application resource and may authorize an off-project exception
+  limited to the specifically identified resource and approved change.
 - Never push changes to GitHub without approval.
-- Obtain approval before modifying installed Microsoft
-  XML mapping files or application directories.
+- Obtain explicit user approval before implementing a proposed change to
+  operational permissions.
+
+## SSIS Execution Approval
+
+- Before requesting an SSIS execution launch, obtain explicit user
+  approval identifying the reviewed package, exact destination, and
+  authorized number of execution launches.
+- Bind the approval to the reviewed package bytes and destination. Obtain
+  new approval for a modified package, a different destination, or
+  additional execution launches.
+- Count every requested execution launch against the approved number,
+  including launches that stop before the package runs.
 
 ## Resource Management
 
+- Use the [systematic-troubleshooting definitions](.agents/skills/systematic-troubleshooting/SKILL.md#count-work-consistently)
+  for attempts, retries, diagnostic tests, and testing iterations.
 - Execute tests sequentially.
 - Maintain no more than two simultaneous database
   connections.
@@ -43,13 +59,15 @@ data type mappings using Microsoft's migration tools.
 - Validate source and destination values programmatically.
 - Perform regression testing after mapping changes.
 - Document successful and unsuccessful test results.
-- Report unresolved discrepancies.
 - Do not substitute direct Python data transfers for
   testing Microsoft's actual migration mechanism.
 
 ## Documentation
 
-- Maintain README.md and test_results.md.
+- At the end of each development phase, reconcile `README.md` and
+  `test_results.md` with the verified implementation and test results.
+- Preserve historical results and execution records. Report unresolved
+  discrepancies.
 - Distinguish verified results from hypotheses.
 - Record changes and their technical justification.
 

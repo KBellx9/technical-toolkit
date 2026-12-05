@@ -58,9 +58,11 @@ existing `MySQL` and `SQLServer` Windows Credential Manager entries for
 
 ## Installation
 
-1. Install [MySQL Connector/NET](https://dev.mysql.com/downloads/connector/net/)
-2. Copy both XML mapping files into the SSIS `MappingFiles`
-   directory after obtaining approval to change the installed mapping files.
+The Wizard workflow requires [MySQL Connector/NET](https://dev.mysql.com/downloads/connector/net/).
+
+Copy both XML mapping files into the SSIS `MappingFiles` directory after
+obtaining explicit user approval for the specific installed files and
+changes. Follow the [off-project exception rules](AGENTS.md#operational-restrictions).
 
 ### Verified Installation Directory (SSMS 21)
 
@@ -91,8 +93,9 @@ with `migration_agent`. Run commands from this project directory.
    bind the filename, SHA-256, and exact fresh `dbo` destination in the
    runner allowlist. The three retained packages have already populated
    their destinations. The runner refuses existing targets.
-4. Run preflight and review the result. With explicit execution approval,
-   run the same package in `Execute` mode. After SSIS succeeds, validate
+4. Run preflight and review the result. Use `Execute` mode only within the
+   [explicit user approval and launch limit](AGENTS.md#ssis-execution-approval)
+   for the reviewed package and destination. After SSIS succeeds, validate
    the exact target table and record the results.
 
 ```powershell
@@ -100,7 +103,7 @@ $package = 'your-reviewed-package.dtsx'
 $destination = 'your_reviewed_destination'
 
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\run_baseline_migration.ps1 -Mode Preflight -Package $package
-# After successful preflight and explicit execution approval:
+# After successful preflight and explicit approval for this execution launch:
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\run_baseline_migration.ps1 -Mode Execute -Package $package
 # After successful execution:
 py -3 -B scripts/validate_migration.py --schema dbo --table $destination
