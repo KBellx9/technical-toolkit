@@ -75,7 +75,11 @@ is already running, restart it to load the new mapping files.
 ## Migration testing workflow
 
 Use only the designated MySQL and SQL Server `migration_test` databases
-with `migration_agent`. Run commands from this project directory.
+with `migration_agent`. Run commands from this project directory on
+`agent-development`. These are the current [authorized resources](AGENTS.md).
+The November 25 standard-types fixture used `ssis_mapping_test` in both
+database engines. That name is retained in the
+[historical test record](test_results.md#phase-1---standard-data-types).
 
 1. Create or verify the MySQL fixture with
    `py -3 -B scripts/create_test_fixture.py`. The fixture has 22 columns and
@@ -91,8 +95,10 @@ with `migration_agent`. Run commands from this project directory.
    a separate copy. For each fresh run, review the source query, preparation
    SQL, destination rowset, connection settings, and package protection, then
    bind the filename, SHA-256, and exact fresh `dbo` destination in the
-   runner allowlist. The three retained packages have already populated
-   their destinations. The runner refuses existing targets.
+   runner allowlist. The [current allowlist](test_results.md#publication-package-hashes)
+   pins the three checked-in publication copies to their original destinations.
+   Those destinations were populated by the December 4 runs of the original
+   packages. The runner refuses existing targets.
 4. Run preflight and review the result. Use `Execute` mode only within the
    [explicit user approval and launch limit](AGENTS.md#ssis-execution-approval)
    for the reviewed package and destination. After SSIS succeeds, validate
@@ -161,9 +167,10 @@ Unicode character types were selected to preserve character
 data while maintaining fixed-length and variable-length
 distinctions.
 
-These mappings have been verified using destination column
-definitions and representative test values. Full data type
-ranges and boundary conditions have not yet been tested.
+Verification covered destination column definitions and representative
+values. The fixture used `DECIMAL(15,4)`, `CHAR(10)`, `VARCHAR(100)`,
+`DATETIME(6)`, `TIMESTAMP(6)`, `BINARY(4)`, and `VARBINARY(100)`.
+Full ranges and boundary conditions remain untested.
 
 ## Additional Provider Type Identifiers
 
@@ -178,18 +185,17 @@ observed during Connector/NET metadata processing.
 
 ## Regression results
 
-Successfully imported five tables from an existing MySQL
-database and a dedicated 22-column standard data type
-test table.
+The November 25, 2026 tests covered an initial five-table import and a
+separate 22-column fixture in `ssis_mapping_test`. They checked destination
+definitions, signed integer minima, sample decimal and binary values,
+and SQL queries against the imported data. The original fixture transfer
+lost microseconds. A corrected package preserved all six fractional digits
+in that test. [Historical results](test_results.md#initial-database-migration)
 
-Validation included inspection of destination column
-definitions, signed integer boundary values, decimal
-precision, binary values, and execution of SQL queries
-against the imported data.
-
-The December 4, 2026 regression covered one representative row in the
-22-column fixture. All three destinations passed 111 schema checks and
-five row checks.
+The December 4, 2026 regression used `migration_test` and covered one
+representative row in the 22-column fixture. All three original packages
+ran successfully in SSIS. All three destinations passed 111 schema checks
+and five row checks. Only UTC 001 passed every value check.
 
 | Reviewed package | Value checks | Temporal result |
 | --- | --- | --- |
@@ -197,8 +203,10 @@ five row checks.
 | `standard_types_precision_001.dtsx` | 21/22 | Both retained six digits. The `TIMESTAMP` shift remained. |
 | `standard_types_utc_001.dtsx` | 22/22 | Both matched the fixture, including UTC `TIMESTAMP` and all six digits. |
 
-See [test_results.md](test_results.md) for historical results, exact values,
-package metadata changes, and reviewed hashes.
+The checked-in publication copies differ from the executed originals in
+two creator metadata fields. The execution records apply to the original
+bytes. The current allowlist pins the publication copies, which have no
+recorded execution. [Execution records and publication hashes](test_results.md#publication-package-hashes)
 
 ## Temporal conventions
 
@@ -214,12 +222,14 @@ destination was `datetime2(6)`. The tested package correction uses
 `DT_DBTIMESTAMP2` at scale 6. The UTC package also replaces the
 `test_timestamp` projection with a conversion from its stored Unix epoch,
 preserving the original column name and order. Both corrections are
-package-level changes. [Verified UTC projection](test_results.md#utc-001---prepared-execution-pending)
+package-level changes. [UTC projection](test_results.md#utc-001---package-preparation) · [Verified fixture result](test_results.md#utc-001-execution---december-4-2026)
 
 ## Coverage limits and untested cases
 
-- Temporal precision beyond milliseconds requires an
-  additional package-level correction
+- The documented Wizard configuration requires a package-level correction
+  to preserve microseconds. The runner executes reviewed packages.
+  Automated package correction and unattended Wizard package generation
+  remain unverified.
 - The regression verifies representative values only. Untested boundaries
   include unsigned integer widths and maxima, signed maxima, overflow,
   high-precision decimals, floating-point extremes, and NULL handling.
@@ -232,8 +242,11 @@ package-level changes. [Verified UTC projection](test_results.md#utc-001---prepa
   temporal semantics differ
 - Primary keys, foreign keys, indexes, defaults, and other
   schema objects require separate migration
-- Compatibility with other providers and SSIS versions
-  has not been established
+- End-to-end compatibility with other provider and runtime combinations
+  remains unverified. A historical .NET Framework SQL Server destination
+  run reproduced the temporal precision loss. Programmatic loading with
+  the SSMS application-local SSIS 170 host was unsuccessful.
+  [Historical provider check](test_results.md#component-isolation) · [Runtime inventory](.agents/skills/migration-testing/references/environment.md#compatibility-limits)
 - Software upgrades may require reinstallation or
   modification of the mapping files
 

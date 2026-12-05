@@ -10,7 +10,20 @@ type mapping files.
 
 **Initial Test Date:** November 25, 2026
 
-## Testing Environment
+## Current authorized resources and regression environment
+
+[AGENTS.md](AGENTS.md) authorizes the `migration_test` database in both
+MySQL and SQL Server, the `migration_agent` account, and the
+`agent-development` branch. The December 4, 2026 regression used
+MySQL `migration_test.standard_types` and separate SQL Server targets in
+`migration_test.dbo`. The baseline came from the interactive SSMS 21 Wizard.
+The original baseline and both derived packages ran through registered
+x64 ManagedDTS 160.
+The runner used Connector/NET `26.7.0.0` and Microsoft OLE DB Driver 18
+(`18.7.4.0`). The Python validator used ODBC Driver 17 for SQL Server.
+[December 4 environment inventory](.agents/skills/migration-testing/references/environment.md)
+
+## Historical testing environment - November 25, 2026
 
 - Windows 10 (64-bit)
 - MySQL Server 8.0.43
@@ -45,10 +58,11 @@ resolved the unrecognized destination type.
 
 ## Phase 1 - Standard Data Types
 
-### Test Configuration
+### Historical test configuration
 
-A dedicated database named `ssis_mapping_test` was
-created in both MySQL and SQL Server.
+The November 25 standard-types fixture used `ssis_mapping_test` in both
+MySQL and SQL Server. Its name describes the historical setup.
+The current authorized databases are listed above.
 
 The source table, `standard_types`, contained 22 columns
 representing common numeric, character, temporal, and
@@ -224,9 +238,14 @@ A separate package-level correction is required in the
 tested configuration.
 
 Automation of this correction through a reusable
-PowerShell script is planned.
+PowerShell script was planned. The December 4 runner executes reviewed
+packages. Automated generation of the correction remains unverified.
 
-## Testing Status
+## Coverage status
+
+The historical temporal correction verified six fractional digits for the
+sample values. The [December 4 UTC 001 run](#utc-001-execution---december-4-2026)
+additionally verified the expected UTC `TIMESTAMP` value for one fixture row.
 
 | Test Category | Status |
 | --- | --- |
@@ -318,11 +337,11 @@ the previously observed MySQL default-session wall time. SQL Server
 `datetime2` carries no time-zone offset. The destination was left in
 place for inspection.
 
-## Precision 001 - Prepared, execution pending
+## Precision 001 - Package preparation
 
 `standard_types_precision_001.dtsx` was derived from the reviewed
 Baseline 001 package. It has a new package ID
-`{EE78A36D-87E9-4EE3-BAAD-FB18A1C6E86F}` and SHA-256
+`{EE78A36D-87E9-4EE3-BAAD-FB18A1C6E86F}` and original SHA-256
 `CA19A44527FE8540C77F7F42241B1FBCD6E23EDBDE96B1002C8A04A2BE6FAF74`.
 The preparation SQL task and the OLE DB destination `OpenRowset`
 both target `[dbo].[standard_types_precision_001]`. The destination
@@ -342,19 +361,12 @@ The SQL declarations remain `datetime2(6)` and `test_date` keeps its
 baseline metadata. Registered x64 ManagedDTS 160 loaded the copy
 without execution. No database objects were changed.
 
-The precision-only expectation is `12:30:45.123456` for `DATETIME`
-and `07:30:45.123456` for `TIMESTAMP` if the baseline session offset
-repeats. The UTC comparison can still flag the latter. Full precision
-at the destination remains unverified.
-
-The runner currently accepts Baseline 001 only. To admit the new package,
-bind a reviewed package ID to its fixed project-relative path, SHA-256,
-and fully qualified destination in a code-owned allowlist. Use that
-same entry for the package load, both destination-absence queries, and
-the hash checks before and after the run. Keep the existing database and
-account checks, package protection checks, credential pipe, and explicit
-execution mode. The new package still needs its own authorized preflight
-and execution.
+The pre-execution expectation was `12:30:45.123456` for `DATETIME` and
+`07:30:45.123456` for `TIMESTAMP` if the baseline session offset repeated.
+The execution record below confirms both values for the fixture and records
+the remaining UTC discrepancy. At preparation time the runner accepted
+Baseline 001 only. The [current allowlist](#publication-package-hashes)
+includes the Precision 001 publication copy.
 
 ### Precision 001 execution - December 4, 2026
 
@@ -381,12 +393,13 @@ Both package SHA-256 hashes matched their reviewed values before and
 after execution. The baseline destination was left in place, and the
 `TIMESTAMP` time-zone behavior was left unresolved.
 
-## UTC 001 - Prepared, execution pending
+## UTC 001 - Package preparation
 
 `standard_types_utc_001.dtsx` was derived from Precision 001 and targets
-`migration_test.dbo.standard_types_utc_001`. Its reviewed SHA-256 is
+`migration_test.dbo.standard_types_utc_001`. Its original reviewed SHA-256 was
 `C0081742C9BEBD88ADD3BB1EE412D86DF9B9F2C7B201A32041F103F230DF2D40`.
-The runner allowlist binds that file and hash to the UTC destination.
+The [current allowlist](#publication-package-hashes) binds the UTC 001
+publication copy to the same destination using its publication hash.
 
 The source query explicitly lists all 22 columns in the original
 order with the original names. The only transformed projection is:
@@ -403,7 +416,8 @@ Connector/NET 26.7 returned this expression as `DATETIME` at scale 6,
 with the fixture value `2026-11-25 12:30:45.123456` UTC. The copy retains
 all ten Precision 001 `DT_DBTIMESTAMP2` scale-6 entries. Reversing the
 query, destination and package identity edits reproduces Precision 001
-byte-for-byte. End-to-end migration results are pending.
+byte-for-byte. The end-to-end result for the original UTC 001 package
+is recorded below.
 
 ### UTC 001 execution - December 4, 2026
 
@@ -442,11 +456,12 @@ The execution records above refer to the original package bytes. For public
 publication, the `DTS:CreatorName` and `DTS:CreatorComputerName` values in
 each reviewed package were cleared. Reinstating those two values reproduced
 the original bytes exactly. No functional metadata changed, and none of the
-publication copies was executed. The runner allowlist now pins these
-publication SHA-256 hashes:
+publication copies was executed. The current
+[runner allowlist](scripts/BaselineMigrationRunner.cs) pins each
+publication filename and SHA-256 to its exact SQL Server destination.
 
-| Package | Publication SHA-256 |
-| --- | --- |
-| `standard_types_baseline_001.dtsx` | `BDA8147A895BBB94976969DE4F6072B462C69545F455E269199A79C24CF61A7C` |
-| `standard_types_precision_001.dtsx` | `BD4BEEE5DF97E2B97CAE716D921BFDEF5FBE7BCCE7F86DD232F13C7782996234` |
-| `standard_types_utc_001.dtsx` | `89EB630C7974010C835BA1373696B0DC1657791115E9CB7EAC89F9C76B00E0E6` |
+| Package | SQL Server destination | Publication SHA-256 |
+| --- | --- | --- |
+| `standard_types_baseline_001.dtsx` | `migration_test.dbo.standard_types_baseline_001` | `BDA8147A895BBB94976969DE4F6072B462C69545F455E269199A79C24CF61A7C` |
+| `standard_types_precision_001.dtsx` | `migration_test.dbo.standard_types_precision_001` | `BD4BEEE5DF97E2B97CAE716D921BFDEF5FBE7BCCE7F86DD232F13C7782996234` |
+| `standard_types_utc_001.dtsx` | `migration_test.dbo.standard_types_utc_001` | `89EB630C7974010C835BA1373696B0DC1657791115E9CB7EAC89F9C76B00E0E6` |
