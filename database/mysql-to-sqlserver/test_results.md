@@ -444,6 +444,72 @@ All three package SHA-256 hashes matched their reviewed values before
 and after execution. Both prior destinations remained in place, and the
 runner did not retry the migration.
 
+## Phase 1A offline validation
+
+Phase 1A introduced a reusable `ValidationCase` and in-memory snapshot
+comparison. The standard case derives its expected row from the original
+`standard_types` v1 fixture definition. The live CLI still compares
+against verified MySQL values. A second synthetic case uses its own
+schema, row key, temporal column, and floating-point tolerance. The offline
+suite guards both live validator connection functions and uses mocks
+for the CLI and source-reader checks.
+
+| Offline snapshot or check | Expected and observed result |
+| --- | --- |
+| UTC 001 values | 111 schema, five row, and 22 value checks passed. |
+| Baseline 001 values | 20 of 22 value checks passed. The two failures identified microsecond loss and the shifted `TIMESTAMP`. |
+| Precision 001 values | 21 of 22 value checks passed. The sole failure identified the shifted `TIMESTAMP` even with all six fractional digits present. |
+| Seeded discrepancies | Missing, extra, and duplicate row IDs, missing columns and snapshot values, incorrect precision or scale, and text or binary truncation produced the expected failures. |
+| Alternate case and standard CLI | The alternate row key and comparison rules were applied. The standard command still selected the requested target and passed all value checks for the mocked matching destination. |
+
+The following ledger records the offline suite invocations. Each row counts one
+testing iteration, including the launcher failure.
+
+| Operation | Attempt | Retry | Iteration | Hypothesis | Expected outcome | Observed outcome | Disposition |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Original offline suite via `py -3` | 1 | 0 | 1 | The launcher can locate Python in the current session. | Run nine existing tests. | The launcher reported `No installed Python found!`. | No test ran. Locate the executable without changing installation or registration. |
+| Original offline suite via the discovered executable | 2 | 1 | 2 | The installed interpreter can run the suite directly. | Nine tests pass. | Nine tests passed with Python 3.13.5. | Baseline confirmed. |
+| Expanded offline suite via the discovered executable | 1 | 0 | 3 | The reusable case preserves the standard checks and catches each seeded mismatch. | All 16 tests pass, including the recorded failure controls. | All 16 tests passed. | Phase 1A complete. |
+
+Reproduce from the project directory with
+`py -3 -B -m unittest discover -s tests -v`. This session used
+`& 'C:\Program Files\Python313\python.exe' -B -m unittest discover -s tests -v`
+after finding the installed interpreter. The snapshot results verify the
+validator only. The state of the live fixture and fresh SSIS package results
+remain for [Phase 1B](ROADMAP.md#phase-1b).
+
+## Phase 1A snapshot validation hardening
+
+The Phase 1A review identified malformed snapshots that could pass value
+comparison and diagnostics that exposed row data. The regression run against
+the original comparator reproduced false passes for undeclared fields,
+non-integer row counts, type-coerced metadata and numeric values, NULLs in
+non-nullable columns, and a bare temporal fractional separator. Malformed
+decimal precision also raised an exception. The diagnostic checks detected
+raw row IDs and cell values in the original output.
+
+The corrected comparator checks the supplied row shape, count, metadata
+types, SQL value representations, nullability, and ISO temporal syntax.
+Diagnostics use row positions, expected column names, counts, and failure
+reasons. The regression suite verifies that row IDs, raw values, undeclared
+field names, and unexpected type text stay out of diagnostics. Positive
+controls cover nullable NULLs, equivalent fractional forms, exact decimal
+and integer representations, approximate numeric comparisons, and
+byte-for-byte comparison across supported binary representations. A
+38-digit decimal snapshot comparison passed offline with exact arithmetic.
+The original UTC case still passes all 138 checks and the recorded Baseline
+and Precision snapshots still fail two and one value checks, respectively.
+
+| Operation | Attempt | Retry | Iteration | Hypothesis | Expected outcome | Observed outcome | Disposition |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| New regressions against the original comparator | 1 | 0 | 1 | The reviewed malformed inputs can pass and mismatch output exposes row data. | The new regressions distinguish the faulty behavior; the original controls pass. | 23 tests ran, with 13 failed subtests or assertions and one malformed-metadata exception. The original controls passed. | False passes and unsafe diagnostics reproduced. |
+| Expanded suite against the corrected comparator | 1 | 0 | 2 | Structural and value checks reject the malformed inputs and preserve valid cases. | All 25 tests pass. | An indentation error in the validator prevented test collection. | Corrected the indentation at the reported line. |
+| Expanded suite after the indentation correction | 2 | 1 | 3 | The corrected validator imports and runs the expanded suite. | All 25 tests pass. | All 25 tests passed, including the malformed-input, redaction, and valid-representation controls. | Hardening verified offline. |
+
+The reproduction command above was run directly with Python 3.13.5.
+This work used synthetic snapshots and mocked connections. The historical
+execution records and Phase 1B live verification status remain unchanged.
+
 ## References
 
 - [Integration Services Data Types](https://learn.microsoft.com/en-us/sql/integration-services/data-flow/integration-services-data-types)

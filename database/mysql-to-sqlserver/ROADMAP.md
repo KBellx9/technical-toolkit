@@ -1,0 +1,122 @@
+# MySQL-to-SQL Server migration roadmap
+
+## Current status
+
+Phase 1A is complete. The hardened validator passed all 25 offline tests,
+including malformed-snapshot rejection and safe diagnostics.
+[Phase 1A results](test_results.md#phase-1a-offline-validation) · [Hardening results](test_results.md#phase-1a-snapshot-validation-hardening)
+
+**Next eligible development task · Phase 1B preparation.** In a separately
+scoped task, review the recorded environment and reserve distinct fresh
+`dbo` target names for the Wizard baseline and UTC-corrected packages.
+Interactive package generation and explicit execution approval are live
+workflow prerequisites. Phase 1B has yet to start.
+
+The starting evidence is the December 4, 2026 regression on one 22-column fixture row. The original Baseline, Precision, and UTC packages passed 20, 21, and 22 of 22 value checks, respectively. UTC 001 also passed 111 schema checks and five row checks. The runner allowlists three publication copies that have no recorded execution. Their targets were populated by the original runs. Preserve the original fixture, package artifacts, and execution records when preparing fresh trials. [Execution records](test_results.md#baseline-001---december-4-2026) · [Publication hashes](test_results.md#publication-package-hashes)
+
+| Phase | Status | Dependencies | Next task or current blocker |
+| --- | --- | --- | --- |
+| [1A](#phase-1a) Reusable validation and offline testing | Complete | Existing fixture contract, validator, and offline suite | Reusable case, snapshot hardening, and 25 passing offline tests. [Evidence](test_results.md#phase-1a-snapshot-validation-hardening) |
+| [Package generation feasibility](#package-generation-feasibility) | Ready, optional | Existing runner, environment inventory, and available documentation | Review interfaces and record an evidence-based finding when scheduled. No phase depends on this investigation. |
+| [1B](#phase-1b) Live baseline reproduction | Ready for preparation | 1A complete. Live trials require the tested stack, interactive Wizard, and per-package execution approval. | Review the environment and choose two fresh targets. Approval and preflight gate each execution. |
+| [2](#phase-2) Numeric range and precision | Waiting | 1A and 1B | Define unsigned and high-precision numeric fixtures. |
+| [3](#phase-3) NULLs, Unicode, and binary lengths | Waiting | 1A and 1B | Define nullable and width-boundary fixtures. |
+| [4](#phase-4) Temporal coverage and package correction | Waiting | 1A and 1B | Define the scale and source-session matrix. |
+| [5](#phase-5) Schema objects | Waiting | 1B and verified mappings for the types used in the schema fixture | Design the parent/child fixture and review the identity-loading path. |
+| [6](#phase-6) Specialized types | Waiting | 1B and relevant comparators from 2–4 for each case | Start with JSON and BIT/BOOLEAN as soon as their comparators are ready. |
+| [7](#phase-7) Alternate environments and handoffs | Waiting | 1B and stable regression cases for each capability being qualified | Select one already available environment difference and a control case. |
+
+**Ready** means dependencies are available. **Waiting** means a prerequisite is open. Use **In progress** once a task starts, **Blocked** when a specific condition prevents further in-scope work, and **Complete** when the phase criteria are met and the evidence is linked. Record any deferred cases and what would reopen them. Phases 2–4 are independently eligible after 1B. Use the lowest numbered ready phase by default, with independent work available when another phase is blocked.
+
+## Execution and approval boundaries
+
+- Follow [AGENTS.md](AGENTS.md), the [migration-testing skill](.agents/skills/migration-testing/SKILL.md), and the [systematic-troubleshooting skill](.agents/skills/systematic-troubleshooting/SKILL.md). Use only the designated `migration_test` databases, `migration_agent`, and the existing connection helpers for Python. Use small, purpose-built fixtures, run sequentially, keep at most two simultaneous database connections, and close them after use. Release Python connections before the Wizard or runner connects.
+- Count each requested preflight and execution launch as a separate attempt. Stages of one planned trial may form a single testing iteration. Apply the three-retry limit, the five-iteration cap per autonomous task, and any stricter applicable limits. Keep the diagnostic ledger. Require new evidence or a materially different hypothesis for a retry. If the same material failure recurs without new evidence that distinguishes hypotheses, switch that operation to diagnostic-only mode and retain its counts.
+- Obtain explicit user approval for each reviewed SSIS package, exact destination, and authorized number of execution launches. Count requested execution launches even if startup or preflight prevents execution. Obtain fresh approval for changed package bytes, a different destination, or additional launches. Off-project writes remain prohibited by default. Obtain explicit approval for a narrowly scoped change to a specifically identified installed Microsoft mapping file or application resource. Proposed changes to operational permissions also require explicit user approval. Database users, permissions, and system configuration remain outside scope. [Approval rules](AGENTS.md#operational-restrictions) · [SSIS execution approval](AGENTS.md#ssis-execution-approval)
+
+Offline package inspection, hash checks, and validator tests are available to future in-scope work. The fixture helper and live read-only validator support the one-row standard fixture. The reusable case contract supports broader in-memory snapshot checks. The runner can preflight and execute a reviewed, allowlisted package on x64 ManagedDTS 160, within the approval scope and with a fresh target. It checks for one destination rowset and one preparation statement beginning with `CREATE TABLE` for that target. Interactive SSMS 21 Wizard generation remains the documented path for a fresh Wizard baseline. [Fixture](scripts/create_test_fixture.py) · [Validator](scripts/validate_migration.py) · [Runner](scripts/BaselineMigrationRunner.cs) · [Environment inventory](.agents/skills/migration-testing/references/environment.md)
+
+## Phase 1A
+
+Build reusable validation infrastructure with offline tests. Start with the existing fixture definition, CLI, and comparison rules. Add a small case contract for fixture identity, expected schema and row IDs, values, and comparison rules. Keep the original one-row standard fixture as a supported case.
+
+- Use synthetic snapshots derived from the recorded results. Include the passing UTC case, loss of microseconds, and the five-hour shift. Also cover a missing or extra row, duplicate IDs, wrong precision or scale, and truncated text or bytes.
+- Reuse exact decimal and binary comparisons and the existing temporal checks. Add only the case-specific comparisons needed to make failures reproducible. The tests should exercise both successful and known-failing outcomes while preserving the standard validator entry point.
+- Deliver the reusable case format, offline fixtures and checks, and a short record of how to reproduce the results. Complete when the existing offline suite passes and each seeded mismatch produces the expected diagnostic. Stop if the new path weakens the standard case or accepts a known mismatch. This phase needs no SSIS execution or installed-file approval.
+
+The [case contract](README.md#offline-validation-cases) and
+[offline fixtures](tests/test_validate_migration.py) meet these criteria.
+The standard validator entry point was exercised with a mocked destination.
+The hardened comparator also rejects the review's malformed cases and
+reports discrepancies without row IDs or raw cell values.
+[Reproduction command](test_results.md#phase-1a-offline-validation) · [Hardening ledger](test_results.md#phase-1a-snapshot-validation-hardening)
+
+## Package generation feasibility
+
+Schedule an optional early desk investigation alongside 1A. Bound it to one read-only review session of up to two hours. Compare any documented SSMS 21 Wizard automation interface with programmatic authoring through supported SSIS APIs such as ManagedDTS. Use the existing environment inventory and saved artifacts to identify which route could exercise installed Wizard XML mappings, and which would produce a separately authored package. Document runtime and provider compatibility, reviewability of the generated package, and any apparent licensing or installation constraints. [Existing compatibility findings](.agents/skills/migration-testing/references/environment.md#compatibility-limits)
+
+Deliver a short feasibility note with sources, the environment examined, the interface found or evidence gap, and a recommendation to defer or consider a separately scoped follow-up. A documented candidate remains unverified until tested in separate approved work. Stop at the time limit or when further evidence would require launching the Wizard or SSIS, connecting to a database, installing components, or prototyping. This investigation includes no implementation, tests, or live approvals. Its outcome leaves the interactive workflow and all phase dependencies in place.
+
+## Phase 1B
+
+Reproduce the live baseline after 1A using the unchanged `standard_types` v1 row. Confirm the existing SSMS 21, Connector/NET, OLE DB, and x64 ManagedDTS 160 path and the installed mapping revision. Generate a fresh Wizard baseline interactively and prepare a separate UTC-corrected copy. Review and bind each filename, SHA-256, and fresh `dbo` destination. Keep the installed mappings fixed for this comparison.
+
+- Use the recorded `.123456` temporal values as controls. Require the validator to identify the known precision loss in the Wizard baseline and the UTC discrepancy under comparable source-session conditions. Record the actual session when interpreting any offset. Require all 111 schema, five row, and 22 value checks to pass for the corrected case. Retain the Precision 001 record as the control for precision without UTC correction.
+- Automate hash checks, preflight, and result comparisons. Package generation stays interactive. Obtain explicit launch approval for each package and destination before execution. A retained destination can support read-only value validation when authorized.
+- Deliver the reviewed package bindings, environment details, and separate execution and validation summaries. Stop if the baseline cannot be reproduced under comparable conditions, the checker misses a known defect, or corrected UTC values differ. Record any partial destination before considering another launch.
+
+## Phase 2
+
+Validate unsigned integer widths, signed maxima, high-precision decimals, and floating-point extremes. Use `0`, each unsigned maximum, and values on either side of the corresponding signed maximum. Include `2^31−1`/`2^31`, `2^63−1`/`2^63`, and `2^64−1`. Use the `DECIMAL(15,4)` control plus positive and negative values crossing 38 significant digits, a 65-digit case, and the smallest nonzero value at a declared scale. Probe zero, small normal values, and large finite floats using a declared tolerance. [MySQL integer ranges](https://dev.mysql.com/doc/refman/8.0/en/integer-types.html) · [MySQL decimal limits](https://dev.mysql.com/doc/refman/8.0/en/precision-math-decimal-characteristics.html) · [SQL Server precision limits](https://learn.microsoft.com/en-us/sql/t-sql/data-types/precision-scale-and-length-transact-sql?view=sql-server-ver16)
+
+- Capture Connector/NET metadata and SSIS intermediate types before proposing a mapping change. Treat `decimal(20,0)` for `BIGINT UNSIGNED` as a candidate. Require exact values and metadata for representable cases, and a deliberate rejection or separately reviewed exact representation for out-of-range cases.
+- Automate boundary generation, exact comparisons, and overflow detection. Regress signed minima and maxima, provider identifier `246`, and confirmed coercions. Deliver a range and precision matrix with known supported and unsupported cases. Stop on unexplained rounding, wraparound, or overflow and isolate the failing stage.
+- Apply the execution approval rule. If the case requires testing a changed installed Wizard mapping, obtain separate approval for the specific resource and change, then regenerate the Wizard baseline.
+
+## Phase 3
+
+Validate SQL NULL, empty text and binary values, fixed-width padding, Unicode, and binary payload boundaries. Include trailing spaces, combining characters, and supplementary characters in `CHAR(10)` and `VARCHAR(100)`. Choose cases that fit the source character count but exceed the same number of target UTF-16 code units. Use payloads around 255/256 and 65,535/65,536 bytes in suitable adjacent text and BLOB types. [SQL Server collation and Unicode support](https://learn.microsoft.com/en-us/sql/relational-databases/collations/collation-and-unicode-support/)
+
+- Capture target collation, SSIS width metadata, and destination definitions. Verify NULL and empty distinctions, exact variable-width text, byte-for-byte binary values, and the agreed fixed-width padding rule.
+- Automate value, length, and digest checks, with direct byte comparison for the bounded binary fixture. Regress the standard text and binary samples and provider identifiers `752` and `753`. Deliver a width, padding, and NULL behavior matrix with explicit tested limits. Stop on truncation or conflation and leave larger payload coverage unverified beyond the small fixtures.
+- Apply the execution approval rule and obtain any specific installed mapping-file approval needed for a correction.
+
+## Phase 4
+
+Extend the UTC and wall-clock contracts to fractional scales `0`, `3`, and `6`, fractions such as `.000001` and `.999999`, leap day, midnight rollover, and values near the MySQL `TIMESTAMP` endpoints. Compare UTC and a non-UTC source session. Where existing named zone data permits, include two UTC instants that share a local time at a DST transition. Verify the actual SSIS source session. [MySQL temporal ranges and timezone behavior](https://dev.mysql.com/doc/refman/8.0/en/datetime.html)
+
+- Automate a repository-local correction of an interactively generated package copy. Review changes to source, error output, and destination metadata. Constrain the edits to the intended temporal columns and UTC projection. Require exact fractions, correct UTC instants, and preserved `DATETIME` wall time. Regress the known precision-loss and timezone-shift controls.
+- Deliver the transformation, offline package diff, and session/scale matrix. Stop on unexpected package structure or an unverified source-session setting. Defer named-zone cases when the existing environment cannot exercise them. Obtain fresh execution approval for each corrected package and destination.
+
+## Phase 5
+
+Migrate schema objects using a small parent/child pair. Cover primary and unique keys, composite keys, nullable foreign keys, indexes, defaults, checks, and `AUTO_INCREMENT`/identity behavior. Include gapped IDs, omitted versus explicit default values, and isolated duplicate, orphan, and check-violation probes.
+
+- Use verified scalar mappings for the fixture. Evaluate a reviewed SSIS transfer for each fresh table followed by reviewed SQL Server DDL in dependency order. Assess identity preservation separately, given the current runner's newly created target requirement. Use authorized test objects and the existing account.
+- Automate catalog inventory, DDL comparisons, dependency ordering, and enforcement checks. Require matching row IDs and joins, correct key and index metadata, expected constraint rejections and default behavior, and the agreed next identity value. Regress both valid loads and negative probes.
+- Deliver a schema support matrix, reviewed DDL, and a recovery note for partial application. Stop before dependent DDL if a prerequisite fails. Apply execution approval for each table package and confirm the DDL and negative probes are in scope. Stop if existing privileges are insufficient. Changes to database permissions remain outside project scope.
+
+## Phase 6
+
+Add specialized formats in separate cases. Start with JSON and BIT/BOOLEAN, then choose cases for ENUM/SET, signed `TIME`, and spatial values. Use nested JSON, ordered arrays, JSON `null` versus SQL NULL, and an exact large number. For bit and Boolean-style columns include the high bit and a source value outside `0`/`1`. For ENUM/SET include labels, empty selections, and multiple selections. Use negative durations, `24:00:00`, and `±838:59:59`. Use a point and a polygon with explicit spatial reference IDs. [Current JSON mapping](MySqlToMSSql.xml) · [MySQL temporal syntax](https://dev.mysql.com/doc/refman/8.0/en/date-and-time-type-syntax.html) · [SQL Server time range](https://learn.microsoft.com/en-us/sql/t-sql/data-types/time-transact-sql?view=sql-server-ver16)
+
+- Test direct Wizard behavior first. Consider explicit source projections where direct mappings fail. Require semantic JSON equality with exact numbers and array order, exact bit patterns and labels, signed duration precision, and the agreed spatial type, coordinates, and SRID.
+- Automate case-specific comparisons and preserve a focused regression for each confirmed correction. Deliver a decision per type, tagging direct mappings and projection-based representations separately and marking unsupported outcomes. Stop a case when no acceptable representation is agreed. Apply execution approval and obtain separate approval for any installed mapping change.
+
+## Phase 7
+
+Qualify alternate environments and automate handoffs. Use x64 ManagedDTS 160 as the control. Change one already available Wizard, runtime, or provider version at a time. Pair the standard fixture with one sensitive verified case from an earlier phase, such as a wide unsigned integer or an exact six-digit UTC timestamp. Preserve the unsuccessful SSMS-local SSIS 170 programmatic load in the compatibility history. [Environment limits](.agents/skills/migration-testing/references/environment.md#compatibility-limits)
+
+- Automate version capture, reviewable package checks, and result collection. Keep interactive Wizard generation and user execution approval in the workflow. Use bounded negative cases for hash mismatch, wrong destination, and existing targets. Verify expected refusal and inspect any partial destination before retrying an approved execution.
+- Deliver a versioned compatibility matrix and a handoff procedure. Mark combinations verified only after schema and value checks pass. Stop if required tooling is unavailable or the case depends on a prohibited configuration change. Apply the execution and installed-resource approval rules for each relevant case.
+
+## Closeout and resumption
+
+Record the following for each completed or stopped phase:
+
+- Phase status, case IDs, which dependencies are satisfied, blockers, and the next eligible task.
+- Fixture definition and revision, expected schema and values, tool and mapping versions, and references or hashes for the code and artifacts used.
+- For live work, the reviewed package filename and SHA-256, exact target, approval reference and remaining launches, and observed target state.
+- Diagnostic ledger, sanitized execution and validation results, exercised regression cases, and any unresolved or deferred coverage.
+
+At phase closeout, reconcile the README and test results with verified implementation and evidence, preserve historical records, and update the status table and restart point here. On resumption, confirm the recorded artifacts and available approvals before acting. An authorized read-only check can validate a retained target's contents. Replay needs a fresh target, a reviewed package binding, and explicit launch approval. [Project documentation rules](AGENTS.md#documentation)

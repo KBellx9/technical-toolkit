@@ -27,6 +27,7 @@ Microsoft SSIS mapping files as structural templates.
 | [MySqlToSSIS.xml](MySqlToSSIS.xml) | Maps MySQL source data types to intermediate SSIS data types. |
 | [MySqlToMSSql.xml](MySqlToMSSql.xml) | Defines corresponding SQL Server destination data types. |
 | [test_results.md](test_results.md) | Historical migration notes and the three standard-types regression runs. |
+| [ROADMAP.md](ROADMAP.md) | Planned expansion phases, dependencies, completion criteria, and the next eligible development task. |
 | [create_test_fixture.py](scripts/create_test_fixture.py) | Creates or verifies the project-owned MySQL fixture. |
 | [run_baseline_migration.ps1](scripts/run_baseline_migration.ps1) | Compiles and launches the reviewed-package SSIS runner. |
 | [validate_migration.py](scripts/validate_migration.py) | Checks the MySQL source and SQL Server destination without writing to either. |
@@ -117,7 +118,6 @@ py -3 -B scripts/validate_migration.py --schema dbo --table $destination
 
 The validator exits `0` on a match, `1` for a validation failure such as
 an absent destination or mismatched values, and `2` for an operational error.
-Run the offline validator suite with `py -3 -B -m unittest discover -s tests -v`.
 
 ### Security controls and limits
 
@@ -136,6 +136,34 @@ Run the offline validator suite with `py -3 -B -m unittest discover -s tests -v`
   Destination absence can change between the check and table creation, and
   a failed execution can leave a partial table. Inspect the result before
   authorizing another run.
+
+## Offline validation cases
+
+Use `ValidationCase` in [validate_migration.py](scripts/validate_migration.py)
+to describe a fixture revision, expected destination columns, expected rows
+keyed by a stable integer column, temporal columns, and floating-point
+relative tolerances. Column metadata is a tuple of SQL Server type, length,
+precision, scale, and nullability. Use UTF-16 code units for Unicode column
+lengths and `-1` for `MAX`.
+
+`compare_case` takes the case, a `Checks` collector, and a destination
+snapshot of column metadata, row count, and row dictionaries. It compares
+the snapshot with the case's expected rows in memory. Use a non-negative
+integer row count that matches the supplied rows and row fields declared by
+the snapshot schema. Supply integer metadata as integers, nullability as a
+Boolean, and temporal values as ISO datetime text or Python `datetime`
+objects. ISO text preserves a seventh fractional digit when present.
+Numeric comparison preserves exact decimal and integer values and uses the
+case's tolerance for floating-point values. The existing live CLI still
+reads `standard_types` v1 and uses its verified MySQL values for comparison.
+
+Mismatch diagnostics report row positions, expected column names, counts,
+and failure reasons. Row IDs, source and destination payloads, and names of
+undeclared fields stay out of the output. [Offline examples](tests/test_validate_migration.py)
+
+Run the offline suite with `py -3 -B -m unittest discover -s tests -v`.
+If the launcher cannot find Python, invoke the installed Python 3.13
+executable directly with the same arguments. [Phase 1A results](test_results.md#phase-1a-offline-validation) · [Snapshot hardening results](test_results.md#phase-1a-snapshot-validation-hardening)
 
 ## Verified Destination Data Type Mappings
 
