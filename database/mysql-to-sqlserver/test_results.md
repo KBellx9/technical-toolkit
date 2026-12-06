@@ -531,3 +531,123 @@ publication filename and SHA-256 to its exact SQL Server destination.
 | `standard_types_baseline_001.dtsx` | `migration_test.dbo.standard_types_baseline_001` | `BDA8147A895BBB94976969DE4F6072B462C69545F455E269199A79C24CF61A7C` |
 | `standard_types_precision_001.dtsx` | `migration_test.dbo.standard_types_precision_001` | `BD4BEEE5DF97E2B97CAE716D921BFDEF5FBE7BCCE7F86DD232F13C7782996234` |
 | `standard_types_utc_001.dtsx` | `migration_test.dbo.standard_types_utc_001` | `89EB630C7974010C835BA1373696B0DC1657791115E9CB7EAC89F9C76B00E0E6` |
+
+## Phase 1B live baseline reproduction
+
+Phase 1B completed on December 6, 2026 for the unchanged
+`migration_test.standard_types` v1 fixture. It contains one row (`id=1`)
+and 22 columns, including `DATETIME(6)` and `TIMESTAMP(6)` controls with
+six fractional digits. The directly observed source-session result is
+from Session 002.
+
+### Environment and fixture controls
+
+The source was MySQL `8.0.43` and the destination was SQL Server
+`16.0.1220.3`. Package generation used the interactive SSMS 21 Wizard
+`17.0.817.0`, Connector/NET `26.7.0.0`, and OLE DB Driver 18
+(`18.7.4.0`). Execution used registered x64 ManagedDTS `16.0.0.0`.
+The Python validator used ODBC Driver 17. Both installed 31-entry
+mapping files matched the parsed repository XML after whitespace
+normalization, and their installed hashes remained unchanged throughout
+the phase. [Environment inventory](.agents/skills/migration-testing/references/environment.md)
+
+The fixture's `DATETIME` wall time and stored UTC `TIMESTAMP` were both
+`2026-11-25 12:30:45.123456`. The Python source control reported
+`SYSTEM`, `Eastern Standard Time`, and the session-rendered
+`TIMESTAMP` of `2026-11-25 07:30:45.123456`.
+
+The runner's Python launcher depends on the Python 3.13 registration in
+the Windows account that holds the existing Credential Manager entries.
+In the command sandbox's separate Windows account, the same launcher
+could not find that per-user registration and `py.exe -3` exited `112`.
+The redirected launcher resolved Python 3.13.5 under the usual Windows
+account. The launcher code remained unchanged.
+
+### Completed live trials
+
+Each case used one explicitly approved launch of its reviewed original
+bytes into an absent SQL Server target. The runner verified the package
+hash before and after execution. All three executions returned SSIS
+`Success`, zero error events, and runner exit `0`. All three targets
+were retained. All approved launches were consumed.
+
+| Case | Exact SQL Server destination | Schema checks | Row checks | Original value checks against MySQL | Validation |
+| --- | --- | --- | --- | --- | --- |
+| Baseline 002 | `migration_test.dbo.standard_types_baseline_002` | 111/111 | 5/5 | 20/22 | Exit `1` for the expected temporal mismatches. |
+| UTC 002 | `migration_test.dbo.standard_types_utc_002` | 111/111 | 5/5 | 22/22 | Exit `0`. |
+| Session 002 | `migration_test.dbo.standard_types_session_002` | 111/111 | 5/5 | 20/22 | Diagnostic exit `0`. The original columns reproduced both expected baseline mismatches. |
+
+| SQL Server value for row 1 | Baseline 002 | UTC 002 | Session 002 |
+| --- | --- | --- | --- |
+| `test_datetime` | `2026-11-25 12:30:45.123000` | `2026-11-25 12:30:45.123456` | `2026-11-25 12:30:45.123000` |
+| `test_timestamp` | `2026-11-25 07:30:45.123000` | `2026-11-25 12:30:45.123456` | `2026-11-25 07:30:45.123000` |
+
+Baseline 002 used the Wizard's `DT_DBTIMESTAMP` data flow and declared
+both destination columns as `datetime2(6)`. Both values lost 456
+microseconds. The landed `TIMESTAMP` clock time was five hours behind
+the source UTC clock. UTC 002 changed the ten affected metadata entries
+to `DT_DBTIMESTAMP2` at scale 6 and projected the stored `TIMESTAMP`
+epoch to UTC. It preserved `DATETIME` wall time and reproduced the
+[UTC 001 result](#utc-001-execution---december-4-2026).
+[Precision 001](#precision-001-execution---december-4-2026) remains the
+historical precision-only control.
+
+### Session 002 execution and Phase 1B closeout
+
+The [diagnostic source query](scripts/inspect_source_session.sql) leaves
+the original 22 projections unchanged and writes same-query session
+evidence into one `nvarchar(256) NOT NULL` JSON field. Read-only
+validation verified the captured connection ID and the one fixture row.
+All 22 original column definitions, their order, and all 22 landed
+values matched Baseline 002 exactly.
+
+| Data-flow capture | Observed |
+| --- | --- |
+| MySQL connection ID | `189` |
+| Session time zone | `SYSTEM` |
+| System time zone | `Eastern Standard Time` |
+| Effective fixture offset | `-18000` seconds |
+
+This direct capture from a comparable run verifies the five-hour
+fixture offset. The exact setting on the earlier Baseline 002
+connection remains unrecorded. The initial Session 002 preflight returned
+a MySQL connection-manager error (`MySqlException`, HRESULT
+`0x80004005`, exit `5`). The isolated login checks, subsequent
+preflight, and approved execution passed. The cause remains unverified.
+
+Phase 1B is complete for this one-row fixture, two scale-6 temporal
+controls, and the recorded tool stack. Other fixture values, session
+settings, and runtime combinations require their own evidence.
+[Phase 2 numeric fixture design](ROADMAP.md#phase-2) is next.
+
+### Phase 1B publication package hashes
+
+The execution SHA-256 identifies the original bytes used for each live
+trial. Those packages and the full working execution record are
+retained locally under Git ignore rules. The publication copies clear
+`DTS:CreatorName` and `DTS:CreatorComputerName`. Restoring those two
+fields reproduced each execution artifact byte-for-byte. No publication
+copy was executed.
+
+| Case | Local execution package | Execution SHA-256 |
+| --- | --- | --- |
+| Baseline 002 | `standard_types_baseline_002_driver18.dtsx` | `FFAF8B553592C2BA89516E3CEE91DFDA72B447F4A3BB24E0A657CEFF8ECB7B50` |
+| UTC 002 | `standard_types_utc_002.dtsx` | `ED84F11007A9C6328D7748BFC62DD728A629B93C5C89B8025C8B1D9CA72E687C` |
+| Session 002 | `standard_types_session_002.dtsx` | `A9CBA5175C210D3096A2F2943313637F689EBDF8F56F7B6819816418DA1F9DEE` |
+
+| Publication package | Exact bound SQL Server destination | Publication SHA-256 |
+| --- | --- | --- |
+| [standard_types_baseline_002_driver18_publication.dtsx](standard_types_baseline_002_driver18_publication.dtsx) | `migration_test.dbo.standard_types_baseline_002` | `E7C735D651CB63D220B4A43A425F7C1C49323EE97CA71C5F4927FED1D12FFD7F` |
+| [standard_types_utc_002_publication.dtsx](standard_types_utc_002_publication.dtsx) | `migration_test.dbo.standard_types_utc_002` | `03053E44450F5F514C81A80F8C2A6710E47AC354B6C6D3B03E48588555C52A5A` |
+| [standard_types_session_002_publication.dtsx](standard_types_session_002_publication.dtsx) | `migration_test.dbo.standard_types_session_002` | `534D6C290717AC5E7365AE796A46ADF631A21ABEC7CE67A67CF0D7EF44A46B4C` |
+
+The runner binds these publication filenames and hashes to the retained
+targets, and Git preserves their exact bytes. The targets contain the
+original execution results. Any replay requires a fresh destination, a
+new reviewed package binding, and explicit launch approval.
+
+Publication preparation verified all six historical and Phase 1B
+publication bindings against the saved package hashes and XML targets.
+The x64 runner compiled offline and all 25 validator regression tests
+passed with Python 3.13.5. No package preflight or execution was launched
+for publication verification.

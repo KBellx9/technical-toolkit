@@ -6,22 +6,23 @@ Phase 1A is complete. The hardened validator passed all 25 offline tests,
 including malformed-snapshot rejection and safe diagnostics.
 [Phase 1A results](test_results.md#phase-1a-offline-validation) · [Hardening results](test_results.md#phase-1a-snapshot-validation-hardening)
 
-**Next eligible development task · Phase 1B preparation.** In a separately
-scoped task, review the recorded environment and reserve distinct fresh
-`dbo` target names for the Wizard baseline and UTC-corrected packages.
-Interactive package generation and explicit execution approval are live
-workflow prerequisites. Phase 1B has yet to start.
+**Phase 1B is complete for `standard_types` v1.** Baseline 002 reproduced
+the two historical temporal discrepancies. UTC 002 passed all 138 checks.
+Session 002 matched all 22 original Baseline 002 definitions and values
+and directly captured the five-hour fixture offset in the data-flow
+session. The next eligible development task is [Phase 2 fixture design](#phase-2).
+[Phase 1B closeout](test_results.md#session-002-execution-and-phase-1b-closeout)
 
-The starting evidence is the December 4, 2026 regression on one 22-column fixture row. The original Baseline, Precision, and UTC packages passed 20, 21, and 22 of 22 value checks, respectively. UTC 001 also passed 111 schema checks and five row checks. The runner allowlists three publication copies that have no recorded execution. Their targets were populated by the original runs. Preserve the original fixture, package artifacts, and execution records when preparing fresh trials. [Execution records](test_results.md#baseline-001---december-4-2026) · [Publication hashes](test_results.md#publication-package-hashes)
+The starting evidence is the December 4, 2026 regression on one 22-column fixture row. The original Baseline, Precision, and UTC packages passed 20, 21, and 22 of 22 value checks, respectively. UTC 001 also passed 111 schema checks and five row checks. The runner binds the historical and Phase 1B publication copies to the destinations populated by their executed originals. Keep the original fixture, package artifacts, and execution records when preparing fresh trials. [Historical publication hashes](test_results.md#publication-package-hashes) · [Phase 1B publication hashes](test_results.md#phase-1b-publication-package-hashes)
 
 | Phase | Status | Dependencies | Next task or current blocker |
 | --- | --- | --- | --- |
 | [1A](#phase-1a) Reusable validation and offline testing | Complete | Existing fixture contract, validator, and offline suite | Reusable case, snapshot hardening, and 25 passing offline tests. [Evidence](test_results.md#phase-1a-snapshot-validation-hardening) |
 | [Package generation feasibility](#package-generation-feasibility) | Ready, optional | Existing runner, environment inventory, and available documentation | Review interfaces and record an evidence-based finding when scheduled. No phase depends on this investigation. |
-| [1B](#phase-1b) Live baseline reproduction | Ready for preparation | 1A complete. Live trials require the tested stack, interactive Wizard, and per-package execution approval. | Review the environment and choose two fresh targets. Approval and preflight gate each execution. |
-| [2](#phase-2) Numeric range and precision | Waiting | 1A and 1B | Define unsigned and high-precision numeric fixtures. |
-| [3](#phase-3) NULLs, Unicode, and binary lengths | Waiting | 1A and 1B | Define nullable and width-boundary fixtures. |
-| [4](#phase-4) Temporal coverage and package correction | Waiting | 1A and 1B | Define the scale and source-session matrix. |
+| [1B](#phase-1b) Live baseline reproduction | Complete | 1A complete. Baseline 002 reproduced the historical values, UTC 002 passed all checks, and Session 002 captured the comparable source session. | One-row fixture and recorded stack verified. [Closeout](test_results.md#session-002-execution-and-phase-1b-closeout) |
+| [2](#phase-2) Numeric range and precision | Ready | 1A and 1B | Define unsigned and high-precision numeric fixtures. |
+| [3](#phase-3) NULLs, Unicode, and binary lengths | Ready | 1A and 1B | Define nullable and width-boundary fixtures. |
+| [4](#phase-4) Temporal coverage and package correction | Ready | 1A and 1B | Define the scale and source-session matrix. |
 | [5](#phase-5) Schema objects | Waiting | 1B and verified mappings for the types used in the schema fixture | Design the parent/child fixture and review the identity-loading path. |
 | [6](#phase-6) Specialized types | Waiting | 1B and relevant comparators from 2–4 for each case | Start with JSON and BIT/BOOLEAN as soon as their comparators are ready. |
 | [7](#phase-7) Alternate environments and handoffs | Waiting | 1B and stable regression cases for each capability being qualified | Select one already available environment difference and a control case. |
@@ -64,6 +65,18 @@ Reproduce the live baseline after 1A using the unchanged `standard_types` v1 row
 - Use the recorded `.123456` temporal values as controls. Require the validator to identify the known precision loss in the Wizard baseline and the UTC discrepancy under comparable source-session conditions. Record the actual session when interpreting any offset. Require all 111 schema, five row, and 22 value checks to pass for the corrected case. Retain the Precision 001 record as the control for precision without UTC correction.
 - Automate hash checks, preflight, and result comparisons. Package generation stays interactive. Obtain explicit launch approval for each package and destination before execution. A retained destination can support read-only value validation when authorized.
 - Deliver the reviewed package bindings, environment details, and separate execution and validation summaries. Stop if the baseline cannot be reproduced under comparable conditions, the checker misses a known defect, or corrected UTC values differ. Record any partial destination before considering another launch.
+
+### Source-session verification
+
+The [diagnostic SELECT](scripts/inspect_source_session.sql) leaves the
+22 Baseline 002 source projections unchanged and evaluates the connection
+ID, session and system time zones, and fixture offset in the data-flow
+query. Session 002 ran under x64 ManagedDTS 160 and matched the retained
+Baseline 002 schema and original values. Its source connection reported
+`SYSTEM`, `Eastern Standard Time`, and a fixture offset of `-18000`
+seconds. This closes the session-evidence task through a comparable run.
+The original Baseline 002 session setting remains unrecorded.
+[Session 002 execution and Phase 1B closeout](test_results.md#session-002-execution-and-phase-1b-closeout)
 
 ## Phase 2
 

@@ -58,6 +58,11 @@ Each installed file has 31 mappings. File hashes differ from the repository copi
   Precision 001, and UTC 001 successfully with ManagedDTS 160.
   UTC 001 passed all 138 schema, row, and value checks.
   [Regression results](../../../../test_results.md)
+- On December 6, the same provider and runtime path ran Baseline 002,
+  UTC 002, and the Session 002 source-session diagnostic. UTC 002 passed
+  all 138 checks, and Session 002 captured the five-hour fixture offset
+  on its MySQL data-flow connection.
+  [Phase 1B closeout](../../../../test_results.md#session-002-execution-and-phase-1b-closeout)
 
 ## Compatibility limits
 

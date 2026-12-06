@@ -26,11 +26,12 @@ Microsoft SSIS mapping files as structural templates.
 | --- | --- |
 | [MySqlToSSIS.xml](MySqlToSSIS.xml) | Maps MySQL source data types to intermediate SSIS data types. |
 | [MySqlToMSSql.xml](MySqlToMSSql.xml) | Defines corresponding SQL Server destination data types. |
-| [test_results.md](test_results.md) | Historical migration notes and the three standard-types regression runs. |
+| [test_results.md](test_results.md) | Historical regression results, Phase 1B closeout, and execution and publication hashes. |
 | [ROADMAP.md](ROADMAP.md) | Planned expansion phases, dependencies, completion criteria, and the next eligible development task. |
 | [create_test_fixture.py](scripts/create_test_fixture.py) | Creates or verifies the project-owned MySQL fixture. |
 | [run_baseline_migration.ps1](scripts/run_baseline_migration.ps1) | Compiles and launches the reviewed-package SSIS runner. |
 | [validate_migration.py](scripts/validate_migration.py) | Checks the MySQL source and SQL Server destination without writing to either. |
+| [inspect_source_session.sql](scripts/inspect_source_session.sql) | Appends the source-session settings and fixture offset to the Wizard diagnostic query. |
 
 Both XML files contain 31 data type mapping entries.
 
@@ -96,10 +97,13 @@ database engines. That name is retained in the
    a separate copy. For each fresh run, review the source query, preparation
    SQL, destination rowset, connection settings, and package protection, then
    bind the filename, SHA-256, and exact fresh `dbo` destination in the
-   runner allowlist. The [current allowlist](test_results.md#publication-package-hashes)
-   pins the three checked-in publication copies to their original destinations.
-   Those destinations were populated by the December 4 runs of the original
-   packages. The runner refuses existing targets.
+   runner allowlist. The runner's [historical publication bindings](test_results.md#publication-package-hashes)
+   and [Phase 1B publication bindings](test_results.md#phase-1b-publication-package-hashes)
+   pin sanitized copies to the destinations populated by the original
+   executions. Git preserves the publication bytes and ignores the raw
+   standard-types packages and local working records. A replay needs a
+   fresh reviewed package binding and destination. The runner refuses
+   existing targets.
 4. Run preflight and review the result. Use `Execute` mode only within the
    [explicit user approval and launch limit](AGENTS.md#ssis-execution-approval)
    for the reviewed package and destination. After SSIS succeeds, validate
@@ -118,6 +122,9 @@ py -3 -B scripts/validate_migration.py --schema dbo --table $destination
 
 The validator exits `0` on a match, `1` for a validation failure such as
 an absent destination or mismatched values, and `2` for an operational error.
+The CLI expects the 22-column standard destination. The Session 002
+validation compared those 22 columns with Baseline 002 and checked the
+added JSON capture separately.
 
 ### Security controls and limits
 
@@ -131,8 +138,10 @@ an absent destination or mismatched values, and `2` for an operational error.
   present in process memory during authentication. The pipe guard does not
   authenticate callers, and these controls do not protect against process
   inspection or a compromised Windows account.
-- The reviewed destination connections use `Trust Server Certificate=True`
-  on localhost. Outside this test setup, review TLS certificate validation.
+- The December 4 destination connections use `Trust Server Certificate=True`
+  on localhost. The regenerated Phase 1B packages retain the Driver 18
+  settings saved by their Wizard baseline. Outside this test setup, review
+  TLS certificate validation.
   Destination absence can change between the check and table creation, and
   a failed execution can leave a partial table. Inspect the result before
   authorizing another run.
@@ -235,6 +244,18 @@ The checked-in publication copies differ from the executed originals in
 two creator metadata fields. The execution records apply to the original
 bytes. The current allowlist pins the publication copies, which have no
 recorded execution. [Execution records and publication hashes](test_results.md#publication-package-hashes)
+
+The three Phase 1B runs completed successfully. Baseline 002 reproduced
+the Baseline 001 result with 20 of 22 value checks passing. UTC 002 passed
+all 22 and matched the recorded UTC 001 temporal values. Both passed all
+111 schema and five row checks on the single 22-column `standard_types`
+v1 fixture row. Session 002 matched all 22 original Baseline 002
+definitions and values. Its MySQL data-flow connection reported `SYSTEM`,
+`Eastern Standard Time`, and a fixture offset of `-18000` seconds. This
+confirms the observed five-hour shift in a comparable run. Phase 1B is
+complete for this fixture and recorded stack. The executed originals and
+their sanitized publication copies have distinct SHA-256 bindings.
+[Session 002 execution and Phase 1B closeout](test_results.md#session-002-execution-and-phase-1b-closeout)
 
 ## Temporal conventions
 
