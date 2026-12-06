@@ -12,6 +12,16 @@ virtualenv/
 *.log
 /logs/
 
+# Local Phase 1B records and raw standard-types packages
+/.local/phase-1b/
+/standard_types_*.dtsx
+!/standard_types_baseline_001.dtsx
+!/standard_types_precision_001.dtsx
+!/standard_types_utc_001.dtsx
+!/standard_types_baseline_002_driver18_publication.dtsx
+!/standard_types_utc_002_publication.dtsx
+!/standard_types_session_002_publication.dtsx
+
 # Local configuration and credential material
 .env
 .env.*

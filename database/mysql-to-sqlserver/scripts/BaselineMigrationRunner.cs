@@ -44,7 +44,16 @@ public static class BaselineMigrationRunner
                 "standard_types_precision_001") },
             { "standard_types_utc_001.dtsx", new ReviewedPackage(
                 "89EB630C7974010C835BA1373696B0DC1657791115E9CB7EAC89F9C76B00E0E6",
-                "standard_types_utc_001") }
+                "standard_types_utc_001") },
+            { "standard_types_baseline_002_driver18_publication.dtsx", new ReviewedPackage(
+                "E7C735D651CB63D220B4A43A425F7C1C49323EE97CA71C5F4927FED1D12FFD7F",
+                "standard_types_baseline_002") },
+            { "standard_types_utc_002_publication.dtsx", new ReviewedPackage(
+                "03053E44450F5F514C81A80F8C2A6710E47AC354B6C6D3B03E48588555C52A5A",
+                "standard_types_utc_002") },
+            { "standard_types_session_002_publication.dtsx", new ReviewedPackage(
+                "534D6C290717AC5E7365AE796A46ADF631A21ABEC7CE67A67CF0D7EF44A46B4C",
+                "standard_types_session_002") }
         };
 
     [STAThread]
