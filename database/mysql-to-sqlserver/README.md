@@ -27,7 +27,7 @@ Microsoft SSIS mapping files as structural templates.
 | [MySqlToSSIS.xml](MySqlToSSIS.xml) | Maps MySQL source data types to intermediate SSIS data types. |
 | [MySqlToMSSql.xml](MySqlToMSSql.xml) | Defines corresponding SQL Server destination data types. |
 | [test_results.md](test_results.md) | Historical regression results, Phase 1B closeout, and execution and publication hashes. |
-| [ROADMAP.md](ROADMAP.md) | Planned expansion phases, dependencies, completion criteria, and the next eligible development task. |
+| [ROADMAP.md](ROADMAP.md) | Development phases, dependencies, completion criteria, and the next objective. |
 | [create_test_fixture.py](scripts/create_test_fixture.py) | Creates or verifies the project-owned MySQL fixture. |
 | [run_baseline_migration.ps1](scripts/run_baseline_migration.ps1) | Compiles and launches the reviewed-package SSIS runner. |
 | [validate_migration.py](scripts/validate_migration.py) | Checks the MySQL source and SQL Server destination without writing to either. |
@@ -45,10 +45,10 @@ Both XML files contain 31 data type mapping entries.
 - SQL Server Import and Export Wizard bundled with SSMS 21
 - Microsoft OLE DB Driver for SQL Server
 
-Package generation uses the SSMS 21 Wizard. The tested execution path uses
-registered **x64 SQL Server 2022 ManagedDTS 160** (assembly version
-`16.0.0.0`), 64-bit Windows PowerShell, and the Windows .NET Framework C#
-compiler. The Wizard and SSIS connection managers use Connector/NET
+The verified baselines were generated with the SSMS 21 Wizard. The tested
+execution path uses registered **x64 SQL Server 2022 ManagedDTS 160**
+(assembly version `16.0.0.0`), 64-bit Windows PowerShell, and the Windows
+.NET Framework C# compiler. The Wizard and SSIS connection managers use Connector/NET
 `26.7.0.0` and Microsoft OLE DB Driver 18 (`18.7.4.0`).
 
 The fixture, credential helper, and validator use the Windows Python launcher
@@ -276,12 +276,18 @@ package-level changes. [UTC projection](test_results.md#utc-001---package-prepar
 ## Package generation feasibility
 
 Microsoft documents programmatic SSIS authoring and saving to `.dtsx`.
-The read-only investigation recommends starting with a reviewed UTC 002
-template and the installed x64 ManagedDTS 160 stack for a future authoring
-trial. The project uses interactive SSMS 21 Wizard generation for fresh
-baselines that exercise the installed XML mappings. The investigation
-identified no documented unattended Wizard generation interface.
-[Feasibility findings and proposed steps](test_results.md#package-generation-feasibility)
+The completed feasibility investigation identified UTC 002 and the
+installed x64 ManagedDTS 160 stack for a fixed-schema proof of concept.
+The project uses interactive SSMS 21 Wizard generation for fresh baselines
+that exercise the installed XML mappings.
+[Feasibility findings](test_results.md#package-generation-feasibility)
+
+**Phase 1C is not started and is the next development objective.** It will
+qualify a package generated from that template through offline verification,
+explicit authorization of the runner binding, preflight, separately
+approved execution, and all 138 fixture checks. A generalized generator
+would be separate development.
+[Phase 1C plan and acceptance criteria](ROADMAP.md#phase-1c)
 
 ## Coverage limits and untested cases
 

@@ -618,7 +618,7 @@ preflight, and approved execution passed. The cause remains unverified.
 Phase 1B is complete for this one-row fixture, two scale-6 temporal
 controls, and the recorded tool stack. Other fixture values, session
 settings, and runtime combinations require their own evidence.
-[Phase 2 numeric fixture design](ROADMAP.md#phase-2) is next.
+[Current development sequence](ROADMAP.md#current-status)
 
 ### Phase 1B publication package hashes
 
@@ -763,34 +763,6 @@ need a separate trial.
   retrieval stays in the runner.
   [Runner](scripts/BaselineMigrationRunner.cs) · [Credential controls](README.md#security-controls-and-limits) · [SSIS protection levels](https://learn.microsoft.com/en-us/sql/integration-services/security/access-control-for-sensitive-data-in-packages?view=sql-server-ver17)
 
-### Proposed follow-up and review boundary
-
-1. After review and separate scoping, use
-   [the UTC 002 publication copy](standard_types_utc_002_publication.dtsx)
-   and its recorded SHA-256 as the template. Keep the 22-column contract,
-   provider pair, connection settings, and source query fixed. Use a
-   fresh `migration_test.dbo` target and change the preparation DDL and
-   destination rowset together. Save a new local `.dtsx` without
-   connecting to either database.
-2. Reload with x64 ManagedDTS 160 in an offline authoring check. Review a
-   semantic diff covering package and connection identities, one
-   preparation task, one destination rowset, data-flow lineage, all
-   temporal metadata, and the credential-free settings. Record the
-   generated package filename, its SHA-256 hash, and the exact
-   database, schema and table for review. A successful reload
-   establishes file compatibility only.
-3. In separately scoped live work, complete the review and obtain
-   explicit user authorization for that exact filename, SHA-256 hash
-   and destination before changing the runner allowlist or requesting
-   preflight. Add the authorized binding to the allowlist, then preflight
-   it with the runner. After preflight, obtain separate explicit execution
-   approval for the reviewed package bytes, exact destination and number
-   of execution launches. Run within that limit and require 111 schema,
-   five row and 22 value checks to pass on the same fixture. Use a fresh
-   interactive Wizard baseline whenever the question concerns the installed
-   XML. Consider from-scratch authoring after the fixed-schema path works
-   and there is a need for wider coverage.
-
 The evidence ledger for this review consists of local file and registry
 reads, read-only XML and hash inspection of the tracked artifacts, review
 of prior execution records, and public documentation review. These used
@@ -800,3 +772,12 @@ a package, launching the Wizard, connecting to databases, retrieving
 credentials or installing components. The prior 170 load result and the
 open metadata and session questions require separate scope to investigate
 further.
+
+## Phase 1C programmatic SSIS package generation
+
+**Not started.** Phase 1C is the next development objective. The feasibility
+review records the Microsoft authoring APIs and the local components.
+The executed UTC 002 original supplies the 138-check control. The output of
+the planned template authoring trial still requires its own offline and
+live verification. Record the trial evidence, limitations, and suitability
+for reuse here when available. [Phase 1C plan](ROADMAP.md#phase-1c)

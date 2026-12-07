@@ -10,24 +10,38 @@ including malformed-snapshot rejection and safe diagnostics.
 the two historical temporal discrepancies. UTC 002 passed all 138 checks.
 Session 002 matched all 22 original Baseline 002 definitions and values
 and directly captured the five-hour fixture offset in the data-flow
-session. The next eligible development task is [Phase 2 fixture design](#phase-2).
+session.
 [Phase 1B closeout](test_results.md#session-002-execution-and-phase-1b-closeout)
+
+**Next development objective** is [Phase 1C](#phase-1c), marked **Not started**.
+The completed [package generation feasibility review](#package-generation-feasibility)
+identified ManagedDTS 160 template authoring as the candidate for this
+proof of concept. Phase 2 follows the Phase 1C closeout.
 
 The starting evidence is the December 4, 2026 regression on one 22-column fixture row. The original Baseline, Precision, and UTC packages passed 20, 21, and 22 of 22 value checks, respectively. UTC 001 also passed 111 schema checks and five row checks. The runner binds the historical and Phase 1B publication copies to the destinations populated by their executed originals. Keep the original fixture, package artifacts, and execution records when preparing fresh trials. [Historical publication hashes](test_results.md#publication-package-hashes) · [Phase 1B publication hashes](test_results.md#phase-1b-publication-package-hashes)
 
 | Phase | Status | Dependencies | Next task or current blocker |
 | --- | --- | --- | --- |
 | [1A](#phase-1a) Reusable validation and offline testing | Complete | Existing fixture contract, validator, and offline suite | Reusable case, snapshot hardening, and 25 passing offline tests. [Evidence](test_results.md#phase-1a-snapshot-validation-hardening) |
-| [Package generation feasibility](#package-generation-feasibility) | Complete | Existing runner, environment inventory, and available documentation | ManagedDTS 160 template authoring is the recommended candidate for a separately scoped follow-up. [Feasibility findings](test_results.md#package-generation-feasibility) |
+| [Package generation feasibility](#package-generation-feasibility) | Complete | Existing runner, environment inventory, and available documentation | ManagedDTS 160 template authoring is the recommended candidate for Phase 1C. [Feasibility findings](test_results.md#package-generation-feasibility) |
 | [1B](#phase-1b) Live baseline reproduction | Complete | 1A complete. Baseline 002 reproduced the historical values, UTC 002 passed all checks, and Session 002 captured the comparable source session. | One-row fixture and recorded stack verified. [Closeout](test_results.md#session-002-execution-and-phase-1b-closeout) |
-| [2](#phase-2) Numeric range and precision | Ready | 1A and 1B | Define unsigned and high-precision numeric fixtures. |
+| [1C](#phase-1c) Programmatic SSIS Package Generation | Not started | Completed feasibility review and Phase 1B UTC 002 control | Next development objective. Prove generation and verification with one fixed-schema template. |
+| [2](#phase-2) Numeric range and precision | Ready | 1A and 1B | After the Phase 1C closeout, define unsigned and high-precision numeric fixtures. |
 | [3](#phase-3) NULLs, Unicode, and binary lengths | Ready | 1A and 1B | Define nullable and width-boundary fixtures. |
 | [4](#phase-4) Temporal coverage and package correction | Ready | 1A and 1B | Define the scale and source-session matrix. |
 | [5](#phase-5) Schema objects | Waiting | 1B and verified mappings for the types used in the schema fixture | Design the parent/child fixture and review the identity-loading path. |
 | [6](#phase-6) Specialized types | Waiting | 1B and relevant comparators from 2–4 for each case | Start with JSON and BIT/BOOLEAN as soon as their comparators are ready. |
 | [7](#phase-7) Alternate environments and handoffs | Waiting | 1B and stable regression cases for each capability being qualified | Select one already available environment difference and a control case. |
 
-**Ready** means dependencies are available. **Waiting** means a prerequisite is open. Use **In progress** once a task starts, **Blocked** when a specific condition prevents further in-scope work, and **Complete** when the phase criteria are met and the evidence is linked. Record any deferred cases and what would reopen them. Phases 2–4 are independently eligible after 1B. Use the lowest numbered ready phase by default, with independent work available when another phase is blocked.
+**Not started** marks a scheduled objective whose work has yet to begin.
+**Ready** means technical dependencies are available. **Waiting** means a
+prerequisite is open. Use **In progress** once a task starts, **Blocked**
+when a specific condition prevents further in-scope work, and **Complete**
+when the phase criteria are met and the evidence is linked. Record any
+deferred cases and what would reopen them. After the Phase 1C closeout,
+use the lowest numbered ready phase by default, with independent work
+available when another phase is blocked. Phases 2–4 can proceed
+independently of one another when their dependencies are met.
 
 ## Execution and approval boundaries
 
@@ -57,12 +71,10 @@ reports discrepancies without row IDs or raw cell values.
 Schedule an optional early desk investigation alongside 1A. Bound it to one read-only review session of up to two hours. Compare any documented SSMS 21 Wizard automation interface with programmatic authoring through supported SSIS APIs such as ManagedDTS. Use the existing environment inventory and saved artifacts to identify which route could exercise installed Wizard XML mappings, and which would produce a separately authored package. Document runtime and provider compatibility, reviewability of the generated package, and any apparent licensing or installation constraints. [Existing compatibility findings](.agents/skills/migration-testing/references/environment.md#compatibility-limits)
 
 The read-only investigation is complete. Microsoft documents how to create or
-modify and save SSIS packages through its object model. Start any separately
-scoped authoring follow-up with a reviewed UTC 002 template on the installed
-x64 ManagedDTS 160 stack. A locally generated package still needs validation.
-The interactive SSMS 21 Wizard remains the baseline for testing installed
-Wizard XML mappings. The proposed follow-up is optional and awaits review.
-[Findings, limitations, and proposed steps](test_results.md#package-generation-feasibility)
+modify and save SSIS packages through its object model. [Phase 1C](#phase-1c)
+will test the recommended authoring approach. The interactive SSMS 21
+Wizard remains the baseline for testing installed Wizard XML mappings.
+[Findings and limitations](test_results.md#package-generation-feasibility)
 
 ## Phase 1B
 
@@ -83,6 +95,55 @@ Baseline 002 schema and original values. Its source connection reported
 seconds. This closes the session-evidence task through a comparable run.
 The original Baseline 002 session setting remains unrecorded.
 [Session 002 execution and Phase 1B closeout](test_results.md#session-002-execution-and-phase-1b-closeout)
+
+## Phase 1C
+
+Run a fixed-schema proof of concept for programmatic SSIS package generation
+using the installed x64 ManagedDTS 160 stack. Use the
+[UTC 002 publication copy](standard_types_utc_002_publication.dtsx) and its
+recorded SHA-256 as the template. The [executed UTC 002 original](test_results.md#completed-live-trials)
+establishes the expected results for the one-row, 22-column
+`standard_types` v1 fixture. The publication copy has its own
+artifact binding. [Publication hashes](test_results.md#phase-1b-publication-package-hashes)
+
+1. **Generate offline.** Save a new credential-free `.dtsx` with
+   `DontSaveSensitive`, using cached template metadata and the existing
+   provider pair, connection settings, source query, and column contract.
+   Update destination preparation DDL and the destination rowset together
+   for a fresh `migration_test.dbo` target. Keep generation and review
+   offline without opening database connections.
+2. **Reload and verify structure.** Reload the output with x64 ManagedDTS
+   160 and review a semantic diff. Verify the package and connection
+   identities, one preparation task followed by the data flow, a single
+   matching destination rowset, data-flow lineage, `DT_DBTIMESTAMP2`
+   scale-6 metadata, and absence of credentials. Record the generated
+   filename, SHA-256, and exact database, schema, and table for review.
+3. **Authorize the binding and preflight.** Obtain explicit user
+   authorization of the reviewed filename, SHA-256, and exact destination
+   before updating the runner allowlist or requesting preflight. Add the
+   authorized binding and use the existing runner to verify the package
+   hash and scope, authenticate both connection managers, and confirm
+   that the destination is absent.
+4. **Authorize execution and validate the fixture.** After successful
+   preflight, obtain separate explicit user approval for the reviewed
+   package bytes, exact destination, and number of execution launches.
+   Execute through the existing runner within that limit. Require the
+   existing validator to pass all 138 checks, comprising 111 schema,
+   five row, and 22 value checks for the unchanged fixture.
+5. **Record the outcome.** Document the generated artifact binding,
+   structural verification, approvals and launch counts, preflight,
+   execution and validation results, and any discrepancies in
+   [test_results.md](test_results.md#phase-1c-programmatic-ssis-package-generation).
+   Assess which parts are suitable for reuse and which assumptions need
+   further validation. Complete Phase 1C when the offline and live
+   acceptance criteria pass and the results are recorded.
+
+Apply the [execution and approval boundaries](#execution-and-approval-boundaries)
+throughout the trial, including the existing credential flow, sequential
+testing, connection limit, attempt ledger, and retry and iteration limits.
+Scope any generalized generator separately, including schema discovery,
+metadata and mapping rules, and support for additional templates or
+from-scratch authoring.
 
 ## Phase 2
 
