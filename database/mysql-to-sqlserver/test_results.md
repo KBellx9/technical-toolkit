@@ -651,3 +651,152 @@ publication bindings against the saved package hashes and XML targets.
 The x64 runner compiled offline and all 25 validator regression tests
 passed with Python 3.13.5. No package preflight or execution was launched
 for publication verification.
+
+## Package generation feasibility
+
+The December 7, 2026 desk review found a documented path to generate
+`.dtsx` files without opening the Wizard. Microsoft supports creating a new
+SSIS package or loading and modifying an existing one, then saving it with
+`Application.SaveToXml`. For this project, the best first implementation
+candidate is a C# .NET Framework authoring tool that uses x64 ManagedDTS
+160 and a reviewed copy of UTC 002 as a template. Creating packages from
+scratch is also documented and needs more work to establish the provider
+metadata and mappings. Local authoring and round-trip compatibility still
+need a separate trial.
+[Programmatic authoring](https://learn.microsoft.com/en-us/sql/integration-services/building-packages-programmatically/building-packages-programmatically?view=sql-server-ver17) · [Saving a package](https://learn.microsoft.com/en-us/sql/integration-services/building-packages-programmatically/saving-a-package-programmatically?view=sql-server-ver17)
+
+### Approaches compared
+
+| Approach | Applicability to this project |
+| --- | --- |
+| Interactive SSMS 21 Import and Export Wizard | The verified route for fresh baselines that exercise the installed Wizard XML. Microsoft documents command-prompt startup of the standalone Wizard and interactive package saving. The review found no documented SSMS 21 interface that accepts the source, destination and mapping choices and saves a package unattended. GUI automation would still depend on the Wizard and its dialogs. [Wizard startup](https://learn.microsoft.com/en-us/sql/integration-services/import-export-data/start-the-sql-server-import-and-export-wizard?view=sql-server-ver17) · [Wizard save options](https://learn.microsoft.com/en-us/sql/integration-services/import-export-data/save-and-run-package-sql-server-import-and-export-wizard?view=sql-server-ver17) |
+| ManagedDTS 160 with a reviewed template | Recommended first. `Application.LoadPackage` and `SaveToXml` provide the load and save path. Reusing the existing graph carries forward the connection and column metadata for a fixed schema. The template originated in the Wizard. Each subsequent authoring run can reuse the saved metadata without opening it. [Load API](https://learn.microsoft.com/en-us/dotnet/api/microsoft.sqlserver.dts.runtime.application.loadpackage?view=sqlserver-2019) · [Save API](https://learn.microsoft.com/en-us/dotnet/api/microsoft.sqlserver.dts.runtime.application.savetoxml?view=sqlserver-2019) |
+| ManagedDTS 160 and pipeline APIs from scratch | The documented route when no template fits. Create a `Package` with connection managers, an Execute SQL Task and a Data Flow Task. Use `MainPipe` and the component design-time APIs to configure the source and destination, attach the path, and map columns by lineage and external metadata. The authoring code supplies types and DDL. [Data Flow Task](https://learn.microsoft.com/en-us/sql/integration-services/building-packages-programmatically/adding-the-data-flow-task-programmatically?view=sql-server-ver17) · [Adding components](https://learn.microsoft.com/en-us/sql/integration-services/building-packages-programmatically/adding-data-flow-components-programmatically?view=sql-server-ver17) · [Connecting components](https://learn.microsoft.com/en-us/sql/integration-services/building-packages-programmatically/connecting-data-flow-components-programmatically?view=sql-server-ver17) |
+| Edit the `.dtsx` XML directly | Prior package-level corrections demonstrate that bounded edits can work. General authoring would require maintaining the versioned schema, task and component properties, IDs, lineage, and metadata references. Use XML for review and verification of saved output. [DTSX format](https://learn.microsoft.com/en-us/openspecs/sql_data_portability/ms-dtsx2/fb216aa4-62ab-41c8-a6d5-5b1002739d21) · [Precision 001 edits](#precision-001---package-preparation) |
+| `DTExec` | Microsoft documents loading and running existing packages, including configurations or parameter overrides. This utility addresses execution. [DTExec documentation](https://learn.microsoft.com/en-us/sql/integration-services/packages/dtexec-utility?view=sql-server-ver17) |
+
+### Local availability and package compatibility
+
+- The SQL Server 2022 `160\DTS\Setup` registry entry reports Developer
+  Edition, base version `16.0.1000.6` and patch level `16.0.1220.3`.
+  The x64 .NET Framework compiler and GAC assemblies `ManagedDTS`,
+  `PipelineHost`, `DTSPipelineWrap` and x64 `DTSRuntimeWrap` are present.
+  All four assemblies are version `16.0.0.0`. The 160 install also contains
+  the ADO.NET source, OLE DB destination, and Execute SQL Task binaries.
+  The documented authoring assemblies are therefore available locally
+  for a trial. SSMS `21.6.17` bundles Wizard `17.0.817.0`. The SSMS-local
+  170 host historically failed programmatic loading. Use the registered
+  160 stack for the first trial.
+  Microsoft lists the Client Tools SDK as an option for installing the
+  programming assemblies and licenses Developer Edition for development
+  and testing. Confirm runtime, provider and licensing prerequisites for
+  any other host or production deployment.
+  [Environment inventory](.agents/skills/migration-testing/references/environment.md) · [SSIS installation](https://learn.microsoft.com/en-us/sql/integration-services/install-windows/install-integration-services?view=sql-server-ver17) · [SQL Server 2022 editions](https://learn.microsoft.com/en-us/sql/sql-server/editions-and-components-of-sql-server-2022)
+- All six tracked packages declare format version `8` and
+  `DontSaveSensitive`. Each has a preparation `CREATE TABLE` task with a
+  precedence constraint to a single data flow. That flow links the
+  `Microsoft.DataReaderSourceAdapter` ADO.NET source to an OLE DB
+  destination whose rowset matches the preparation task. The source
+  connection manager specifies Connector/NET `MySql.Data 26.7.0.0`, which
+  is in the GAC. The destination uses `MSOLEDBSQL.1` (Driver 18,
+  `18.7.4.0`). Its x64 registration resolves to the installed driver DLL.
+  The checked x64 registry view has no `MSOLEDBSQL19` registration.
+  The validator's ODBC Driver 17 is a separate path. Prior execution
+  establishes compatibility of the original packages with this provider
+  pair and runtime. Saving through the API may change serialization, so
+  verify the new artifact on 160 and review its own hash and exact target.
+  [Phase 1B execution](#completed-live-trials) · [Package hashes](#phase-1b-publication-package-hashes) · [OLE DB driver differences](https://learn.microsoft.com/en-us/sql/connect/oledb/major-version-differences?view=sql-server-ver16)
+
+### Mapping, precision, session and credentials
+
+- **Mappings.** The two 31-entry XML files in the SSMS 21 `170\MappingFiles`
+  directory match the repository files after XML whitespace normalization.
+  The matching files are absent from the inspected x64
+  `160\DTS\MappingFiles` directory. The Wizard uses mapping files for its
+  provider conversion and destination design. The documented authoring
+  APIs have no Wizard mapping import step. A generalized authoring tool
+  would need explicit, versioned rules for provider metadata, SSIS types,
+  destination DDL, lengths, precision, scale, nullability and column
+  mappings. Include provider IDs `246`, `752` and `753` in that contract
+  when covered. Microsoft's example refreshes source metadata with
+  `AcquireConnections` and `ReinitializeMetaData`. That requires live
+  access and can rebuild column metadata. The fixed-schema prototype can
+  start with the template's cached metadata. Authoring unfamiliar schemas
+  from offline metadata remains unverified.
+  [MySQL-to-SSIS XML](MySqlToSSIS.xml) · [MySQL-to-SQL Server XML](MySqlToMSSql.xml) · [Wizard mapping files](https://learn.microsoft.com/en-us/sql/integration-services/import-export-data/data-type-mapping-in-the-sql-server-import-and-export-wizard?view=sql-server-ver17) · [External metadata](https://learn.microsoft.com/en-us/sql/integration-services/extending-packages-custom-objects/data-flow/implementing-external-metadata?view=sql-server-ver17)
+- **Temporal precision.** The XML specifies `DT_DBTIMESTAMP2` and
+  `datetime2` using source scale. The saved Wizard baseline still uses
+  `DT_DBTIMESTAMP`, which carries at most three fractional digits, and
+  loses 456 microseconds on both fixture values despite the
+  `datetime2(6)` target. UTC 002 carries `DT_DBTIMESTAMP2` at scale 6 in
+  all ten affected locations across the source output, source external
+  metadata, error output, destination input and destination external
+  metadata. Keep those locations and the target DDL in sync. UTC 002's
+  executed original passed all 138 checks for the standard fixture.
+  [SSIS data types](https://learn.microsoft.com/en-us/sql/integration-services/data-flow/integration-services-data-types?view=sql-server-ver16) · [Metadata changes](#precision-001---package-preparation) · [Phase 1B execution](#completed-live-trials)
+- **MySQL source session.** UTC 002 projects the stored `TIMESTAMP` epoch
+  with microsecond arithmetic, preserves the column alias, and passes
+  `DATETIME` through as wall time. MySQL documents that
+  `UNIX_TIMESTAMP(timestamp_column)` reads the internal value directly.
+  Session 002 captured `SYSTEM`, `Eastern Standard Time` and an offset of
+  `-18000` seconds from the data-flow query. Baseline 002's actual session
+  setting is unknown. Use the verified epoch projection for the first
+  template trial. A future session-based approach could issue
+  `SET SESSION time_zone = '+00:00'`. It would require proving that the
+  setting reaches the physical connection used by the source SELECT
+  and survives reopen or reset behavior. Capture `CONNECTION_ID()` and
+  `@@session.time_zone` in the source SELECT itself. The current runner
+  expects exactly one destination preparation statement, so a separate
+  Execute SQL Task would require a reviewed runner change.
+  [Session 002 capture](#session-002-execution-and-phase-1b-closeout) · [MySQL time zones](https://dev.mysql.com/doc/refman/8.0/en/time-zone-support.html) · [MySQL epoch semantics](https://dev.mysql.com/doc/refman/8.0/en/date-and-time-functions.html#function_unix-timestamp)
+- **Credentials.** The inspected connection strings have no password
+  keywords and their password placeholders are empty. For template
+  authoring, save a credential-free `DontSaveSensitive` package and verify
+  the serialized properties. The protection level suppresses marked
+  sensitive properties, so keep secrets out of SQL text, expressions and
+  other ordinary fields as well. For an authorized run, the existing
+  runner reads Windows Credential Manager entries through a private pipe
+  under the account that owns them, injects credentials into the two
+  managers in memory, disables pooling and package logging, and emits
+  sanitized diagnostics. Reuse this flow for preflight and execution.
+  Derive the fixed-schema package from cached metadata so that credential
+  retrieval stays in the runner.
+  [Runner](scripts/BaselineMigrationRunner.cs) · [Credential controls](README.md#security-controls-and-limits) · [SSIS protection levels](https://learn.microsoft.com/en-us/sql/integration-services/security/access-control-for-sensitive-data-in-packages?view=sql-server-ver17)
+
+### Proposed follow-up and review boundary
+
+1. After review and separate scoping, use
+   [the UTC 002 publication copy](standard_types_utc_002_publication.dtsx)
+   and its recorded SHA-256 as the template. Keep the 22-column contract,
+   provider pair, connection settings, and source query fixed. Use a
+   fresh `migration_test.dbo` target and change the preparation DDL and
+   destination rowset together. Save a new local `.dtsx` without
+   connecting to either database.
+2. Reload with x64 ManagedDTS 160 in an offline authoring check. Review a
+   semantic diff covering package and connection identities, one
+   preparation task, one destination rowset, data-flow lineage, all
+   temporal metadata, and the credential-free settings. Record the
+   generated package filename, its SHA-256 hash, and the exact
+   database, schema and table for review. A successful reload
+   establishes file compatibility only.
+3. In separately scoped live work, complete the review and obtain
+   explicit user authorization for that exact filename, SHA-256 hash
+   and destination before changing the runner allowlist or requesting
+   preflight. Add the authorized binding to the allowlist, then preflight
+   it with the runner. After preflight, obtain separate explicit execution
+   approval for the reviewed package bytes, exact destination and number
+   of execution launches. Run within that limit and require 111 schema,
+   five row and 22 value checks to pass on the same fixture. Use a fresh
+   interactive Wizard baseline whenever the question concerns the installed
+   XML. Consider from-scratch authoring after the fixed-schema path works
+   and there is a need for wider coverage.
+
+The evidence ledger for this review consists of local file and registry
+reads, read-only XML and hash inspection of the tracked artifacts, review
+of prior execution records, and public documentation review. These used
+zero testing iterations, preflight or execution attempts, and retries of
+tracked operations. The review stopped before authoring, loading or running
+a package, launching the Wizard, connecting to databases, retrieving
+credentials or installing components. The prior 170 load result and the
+open metadata and session questions require separate scope to investigate
+further.

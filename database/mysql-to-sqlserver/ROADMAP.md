@@ -18,7 +18,7 @@ The starting evidence is the December 4, 2026 regression on one 22-column fixtur
 | Phase | Status | Dependencies | Next task or current blocker |
 | --- | --- | --- | --- |
 | [1A](#phase-1a) Reusable validation and offline testing | Complete | Existing fixture contract, validator, and offline suite | Reusable case, snapshot hardening, and 25 passing offline tests. [Evidence](test_results.md#phase-1a-snapshot-validation-hardening) |
-| [Package generation feasibility](#package-generation-feasibility) | Ready, optional | Existing runner, environment inventory, and available documentation | Review interfaces and record an evidence-based finding when scheduled. No phase depends on this investigation. |
+| [Package generation feasibility](#package-generation-feasibility) | Complete | Existing runner, environment inventory, and available documentation | ManagedDTS 160 template authoring is the recommended candidate for a separately scoped follow-up. [Feasibility findings](test_results.md#package-generation-feasibility) |
 | [1B](#phase-1b) Live baseline reproduction | Complete | 1A complete. Baseline 002 reproduced the historical values, UTC 002 passed all checks, and Session 002 captured the comparable source session. | One-row fixture and recorded stack verified. [Closeout](test_results.md#session-002-execution-and-phase-1b-closeout) |
 | [2](#phase-2) Numeric range and precision | Ready | 1A and 1B | Define unsigned and high-precision numeric fixtures. |
 | [3](#phase-3) NULLs, Unicode, and binary lengths | Ready | 1A and 1B | Define nullable and width-boundary fixtures. |
@@ -56,7 +56,13 @@ reports discrepancies without row IDs or raw cell values.
 
 Schedule an optional early desk investigation alongside 1A. Bound it to one read-only review session of up to two hours. Compare any documented SSMS 21 Wizard automation interface with programmatic authoring through supported SSIS APIs such as ManagedDTS. Use the existing environment inventory and saved artifacts to identify which route could exercise installed Wizard XML mappings, and which would produce a separately authored package. Document runtime and provider compatibility, reviewability of the generated package, and any apparent licensing or installation constraints. [Existing compatibility findings](.agents/skills/migration-testing/references/environment.md#compatibility-limits)
 
-Deliver a short feasibility note with sources, the environment examined, the interface found or evidence gap, and a recommendation to defer or consider a separately scoped follow-up. A documented candidate remains unverified until tested in separate approved work. Stop at the time limit or when further evidence would require launching the Wizard or SSIS, connecting to a database, installing components, or prototyping. This investigation includes no implementation, tests, or live approvals. Its outcome leaves the interactive workflow and all phase dependencies in place.
+The read-only investigation is complete. Microsoft documents how to create or
+modify and save SSIS packages through its object model. Start any separately
+scoped authoring follow-up with a reviewed UTC 002 template on the installed
+x64 ManagedDTS 160 stack. A locally generated package still needs validation.
+The interactive SSMS 21 Wizard remains the baseline for testing installed
+Wizard XML mappings. The proposed follow-up is optional and awaits review.
+[Findings, limitations, and proposed steps](test_results.md#package-generation-feasibility)
 
 ## Phase 1B
 

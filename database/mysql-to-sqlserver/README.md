@@ -273,6 +273,16 @@ destination was `datetime2(6)`. The tested package correction uses
 preserving the original column name and order. Both corrections are
 package-level changes. [UTC projection](test_results.md#utc-001---package-preparation) · [Verified fixture result](test_results.md#utc-001-execution---december-4-2026)
 
+## Package generation feasibility
+
+Microsoft documents programmatic SSIS authoring and saving to `.dtsx`.
+The read-only investigation recommends starting with a reviewed UTC 002
+template and the installed x64 ManagedDTS 160 stack for a future authoring
+trial. The project uses interactive SSMS 21 Wizard generation for fresh
+baselines that exercise the installed XML mappings. The investigation
+identified no documented unattended Wizard generation interface.
+[Feasibility findings and proposed steps](test_results.md#package-generation-feasibility)
+
 ## Coverage limits and untested cases
 
 - The documented Wizard configuration requires a package-level correction
