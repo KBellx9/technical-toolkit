@@ -27,7 +27,7 @@ The starting evidence is the December 4, 2026 regression on one 22-column fixtur
 | [Package generation feasibility](#package-generation-feasibility) | Complete | Existing runner, environment inventory, and available documentation | ManagedDTS 160 template authoring is the recommended candidate for Phase 1C. [Feasibility findings](test_results.md#package-generation-feasibility) |
 | [1B](#phase-1b) Live baseline reproduction | Complete | 1A complete. Baseline 002 reproduced the historical values, UTC 002 passed all checks, and Session 002 captured the comparable source session. | One-row fixture and recorded stack verified. [Closeout](test_results.md#session-002-execution-and-phase-1b-closeout) |
 | [1C](#phase-1c) Programmatic SSIS Package Generation | Complete | Feasibility review, Phase 1B UTC 002 control, offline checks and live preflight passed. | The approved generated package ran once and passed all 138 fixture checks. [Closeout](test_results.md#phase-1c-execution-and-live-validation) |
-| [2](#phase-2) Numeric range and precision | Ready | 1A and 1B | After the Phase 1C closeout, define unsigned and high-precision numeric fixtures. |
+| [2](#phase-2) Numeric range and precision | Ready | 1A, 1B and 1C complete | Begin 2A with approval, then qualify integer, decimal and floating-point cases independently. |
 | [3](#phase-3) NULLs, Unicode, and binary lengths | Ready | 1A and 1B | Define nullable and width-boundary fixtures. |
 | [4](#phase-4) Temporal coverage and package correction | Ready | 1A and 1B | Define the scale and source-session matrix. |
 | [5](#phase-5) Schema objects | Waiting | 1B and verified mappings for the types used in the schema fixture | Design the parent/child fixture and review the identity-loading path. |
@@ -154,11 +154,151 @@ destination. The closeout covers the recorded stack and that fixture.
 
 ## Phase 2
 
-Validate unsigned integer widths, signed maxima, high-precision decimals, and floating-point extremes. Use `0`, each unsigned maximum, and values on either side of the corresponding signed maximum. Include `2^31−1`/`2^31`, `2^63−1`/`2^63`, and `2^64−1`. Use the `DECIMAL(15,4)` control plus positive and negative values crossing 38 significant digits, a 65-digit case, and the smallest nonzero value at a declared scale. Probe zero, small normal values, and large finite floats using a declared tolerance. [MySQL integer ranges](https://dev.mysql.com/doc/refman/8.0/en/integer-types.html) · [MySQL decimal limits](https://dev.mysql.com/doc/refman/8.0/en/precision-math-decimal-characteristics.html) · [SQL Server precision limits](https://learn.microsoft.com/en-us/sql/t-sql/data-types/precision-scale-and-length-transact-sql?view=sql-server-ver16)
+Qualify signed and unsigned integer widths, high-precision decimals, and
+floating-point extremes. Phase 2 implementation remains unstarted. Begin
+2A after implementation approval. Once 2A passes, 2B, 2C and 2D
+can be selected independently and their tests run sequentially. Close
+out in 2E once each numeric family has a recorded disposition.
 
-- Capture Connector/NET metadata and SSIS intermediate types before proposing a mapping change. Treat `decimal(20,0)` for `BIGINT UNSIGNED` as a candidate. Require exact values and metadata for representable cases, and a deliberate rejection or separately reviewed exact representation for out-of-range cases.
-- Automate boundary generation, exact comparisons, and overflow detection. Regress signed minima and maxima, provider identifier `246`, and confirmed coercions. Deliver a range and precision matrix with known supported and unsupported cases. Stop on unexplained rounding, wraparound, or overflow and isolate the failing stage.
-- Apply the execution approval rule. If the case requires testing a changed installed Wizard mapping, obtain separate approval for the specific resource and change, then regenerate the Wizard baseline.
+### Package path and approval boundaries
+
+Phase 1C verified offline authoring, hash binding and live execution
+for the fixed `standard_types` v1 schema. Its generator preserves the
+source query and cached column metadata from the pinned UTC 002 template
+while retargeting the destination. Use the interactive SSMS 21 Wizard
+for the first baseline of each new numeric schema on the recorded stack
+with the existing mapping revision. Capture the declared MySQL types,
+Connector/NET metadata and provider identifiers, SSIS intermediate
+types with precision and scale, and SQL Server DDL before proposing a
+mapping change. Phase 1C's offline reload and semantic comparison can
+inform a fixture-specific authoring trial once a numeric template has
+been reviewed. Schema discovery and general package generation require
+separate scope. [Phase 1C evidence](test_results.md#phase-1c-programmatic-ssis-package-generation)
+
+Keep the Phase 1 reference packages, fixtures and retained destinations.
+Review each credential-free `DontSaveSensitive` package offline and
+verify the source projection, connection identities, cached metadata
+and lineage, and the matching preparation DDL and destination rowset.
+Keep each trial within the runner's single target and single preparation
+statement. Pause for separate review if the trial needs a different
+package structure or runner behavior. [Runner](scripts/BaselineMigrationRunner.cs)
+
+Use the [execution and approval boundaries](#execution-and-approval-boundaries).
+Confine fixture creation to approved objects in the designated
+`migration_test` databases through the existing account and connection
+helpers. Obtain approval of the exact filename, SHA-256 and fresh
+`migration_test.dbo` destination before updating the runner allowlist or
+requesting live preflight. After preflight passes, obtain separate approval
+for the reviewed bytes, destination and execution launch count. A changed
+binding or additional launch requires fresh approval. If a trial requires
+changing an installed mapping, obtain separate approval for the specific
+file and change, then regenerate the Wizard baseline on the approved
+revision. Keep the attempt ledger and stop on binding drift, failed
+approval gates or exhausted limits. If a launch fails, record any partial
+destination before considering another authorized attempt.
+[Project authorization](AGENTS.md#operational-restrictions)
+
+### Phase 2A — Numeric fixture creation and validator expansion
+
+- **Objective.** Define or verify small, versioned, project-owned fixtures
+  with stable integer row IDs for each numeric family. Automate boundary
+  values and record the expected source declarations, stored values,
+  destination metadata and per-case pass or rejection outcome. Keep
+  expected rejection probes separate from passing cases where a failure
+  would stop the data flow.
+- **Prerequisites.** Use the Phase 1A `ValidationCase` and the Phase 1B
+  and 1C controls. The offline comparator already accepts case-specific
+  schema and rows. Extend the live readers and case selection, which
+  currently depend on `standard_types`, while preserving the existing
+  fixture helper and default validator behavior.
+  [Fixture](scripts/create_test_fixture.py) · [Validator](scripts/validate_migration.py)
+- **Acceptance.** Verify the source schema and stored rows against the
+  fixture specification before using them for comparisons. Make live
+  reads case-specific and read-only. Offline passing and seeded failing
+  cases must distinguish overflow or wraparound, precision or scale loss,
+  floating-point discrepancies, and missing or duplicate rows. Keep
+  integers and decimals exact and diagnostics free of credentials and raw
+  payloads. The existing standard-fixture tests must still pass.
+- **Stop.** Pause before live transfer if the fixture differs from its
+  definition, a reader can lose precision, or the validator accepts a
+  seeded discrepancy.
+
+### Phase 2B — Signed and unsigned integer boundaries
+
+- **Prerequisites.** 2A integer fixture and validator checks pass. Review
+  the numeric Wizard baseline and provider and SSIS metadata before
+  evaluating alternate mappings.
+- **Objective.** Test signed minima and maxima and unsigned zero and
+  maxima for `TINYINT`, `SMALLINT`, `MEDIUMINT`, `INT` and `BIGINT`.
+  Include values below, at and above each corresponding signed maximum,
+  with explicit `2^31−1`/`2^31`, `2^63−1`/`2^63` and `2^64−1` cases. Evaluate
+  SQL Server `decimal(20,0)` as a candidate for `BIGINT UNSIGNED`.
+  [MySQL integer ranges](https://dev.mysql.com/doc/refman/8.0/en/integer-types.html)
+- **Acceptance.** Verify exact row IDs, values, target type and range
+  for representable cases. For a decimal target, also verify its declared
+  precision and scale. A value outside the selected target range
+  needs an observed controlled rejection or a separately reviewed exact
+  representation. Record whether any overflow originates at the source,
+  provider, pipeline, destination or validation readback.
+- **Stop.** Isolate unexplained overflow, wraparound or sign change
+  before proposing a correction or requesting another launch.
+
+### Phase 2C — Decimal precision and scale limitations
+
+- **Prerequisites.** 2A decimal fixture and validator checks pass, with
+  exact source and destination readback for the precision under test.
+- **Objective.** Use the `DECIMAL(15,4)` control, positive and negative
+  values at and across 38 significant digits, a 65-digit MySQL case,
+  and the smallest nonzero value at a declared scale. Exercise overall
+  precision and fractional scale as distinct boundaries. Capture provider
+  identifier `246` when observed. SQL Server `decimal` supports up to
+  38 digits of precision. The usable precision through Connector/NET,
+  SSIS and the validator must be established by the trial.
+  [MySQL decimal limits](https://dev.mysql.com/doc/refman/8.0/en/precision-math-decimal-characteristics.html) · [SQL Server precision limits](https://learn.microsoft.com/en-us/sql/t-sql/data-types/precision-scale-and-length-transact-sql?view=sql-server-ver16)
+- **Acceptance.** Verify exact decimal values, declared precision and
+  scale for representable cases. Observe deliberate rejection of values
+  outside the selected representation or evaluate a separately reviewed
+  exact representation with its own acceptance criteria.
+- **Stop.** Isolate unexplained rounding, truncation, scale loss or
+  overflow before changing mappings. A readback that loses digits cannot
+  establish a passing transfer.
+
+### Phase 2D — Floating-point values and extremes
+
+- **Prerequisites.** 2A floating-point fixture and validator checks pass.
+  Define a tolerance for each target type before the live comparison.
+- **Objective.** Check MySQL `FLOAT` to SQL Server `REAL` and MySQL
+  `DOUBLE` to `FLOAT(53)` using zero, small normal values and large finite
+  magnitudes. Use the verified stored source values as the reference.
+  [Verified sample mappings](README.md#verified-destination-data-type-mappings) · [SQL Server float and real](https://learn.microsoft.com/en-us/sql/t-sql/data-types/float-and-real-transact-sql?view=sql-server-ver16)
+- **Acceptance.** Verify the intended target width and finite values
+  within the declared tolerance. Preserve zero and detect unexpected
+  nonzero-to-zero conversion, overflow and precision loss. Report the
+  comparison rule and the observed error for boundary cases.
+- **Stop.** Isolate unexplained underflow, overflow, non-finite output
+  or an out-of-tolerance result before changing mappings or tolerances.
+
+### Phase 2E — Regression testing and closeout
+
+- **Prerequisites.** Record the disposition of each planned case in
+  2B–2D, including reproduced failures, unsupported mappings and any
+  deferred cases with the evidence or approval needed to reopen them.
+- **Objective.** Rerun the offline suite and the affected numeric
+  regressions, including signed minima and maxima, provider identifier
+  `246`, and confirmed coercions. Recheck the 138-check
+  `standard_types` v1 control using the retained Phase 1C destination
+  when authorized for read-only validation. Any replay or regression
+  transfer requires a fresh target and its own reviewed binding,
+  preflight and execution approval.
+- **Acceptance.** Deliver a range and precision matrix with the fixture
+  revision, tested bounds, expected and observed schema and values,
+  tolerances, supported and unsupported mappings, and the stage of any
+  verified failure. Record versions, approvals, launch counts and retained
+  target state. Reconcile the README, test results and roadmap using the
+  [closeout requirements](#closeout-and-resumption).
+- **Stop.** Leave closeout open if a required regression fails or a
+  claimed supported case has unexplained rounding, wraparound or overflow.
+  Record blocked or untested cases with their restart conditions.
 
 ## Phase 3
 
