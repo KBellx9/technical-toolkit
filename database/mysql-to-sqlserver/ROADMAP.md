@@ -13,10 +13,11 @@ and directly captured the five-hour fixture offset in the data-flow
 session.
 [Phase 1B closeout](test_results.md#session-002-execution-and-phase-1b-closeout)
 
-**Next development objective** is [Phase 1C](#phase-1c), marked **Not started**.
-The completed [package generation feasibility review](#package-generation-feasibility)
-identified ManagedDTS 160 template authoring as the candidate for this
-proof of concept. Phase 2 follows the Phase 1C closeout.
+**Phase 1C is complete for `standard_types` v1.** The fixed-schema
+package passed offline verification, live preflight, a single approved
+execution and all 138 live fixture checks. The generated package and
+destination were retained. Phase 2 is the next development objective.
+[Results and binding](test_results.md#phase-1c-programmatic-ssis-package-generation)
 
 The starting evidence is the December 4, 2026 regression on one 22-column fixture row. The original Baseline, Precision, and UTC packages passed 20, 21, and 22 of 22 value checks, respectively. UTC 001 also passed 111 schema checks and five row checks. The runner binds the historical and Phase 1B publication copies to the destinations populated by their executed originals. Keep the original fixture, package artifacts, and execution records when preparing fresh trials. [Historical publication hashes](test_results.md#publication-package-hashes) · [Phase 1B publication hashes](test_results.md#phase-1b-publication-package-hashes)
 
@@ -25,7 +26,7 @@ The starting evidence is the December 4, 2026 regression on one 22-column fixtur
 | [1A](#phase-1a) Reusable validation and offline testing | Complete | Existing fixture contract, validator, and offline suite | Reusable case, snapshot hardening, and 25 passing offline tests. [Evidence](test_results.md#phase-1a-snapshot-validation-hardening) |
 | [Package generation feasibility](#package-generation-feasibility) | Complete | Existing runner, environment inventory, and available documentation | ManagedDTS 160 template authoring is the recommended candidate for Phase 1C. [Feasibility findings](test_results.md#package-generation-feasibility) |
 | [1B](#phase-1b) Live baseline reproduction | Complete | 1A complete. Baseline 002 reproduced the historical values, UTC 002 passed all checks, and Session 002 captured the comparable source session. | One-row fixture and recorded stack verified. [Closeout](test_results.md#session-002-execution-and-phase-1b-closeout) |
-| [1C](#phase-1c) Programmatic SSIS Package Generation | Not started | Completed feasibility review and Phase 1B UTC 002 control | Next development objective. Prove generation and verification with one fixed-schema template. |
+| [1C](#phase-1c) Programmatic SSIS Package Generation | Complete | Feasibility review, Phase 1B UTC 002 control, offline checks and live preflight passed. | The approved generated package ran once and passed all 138 fixture checks. [Closeout](test_results.md#phase-1c-execution-and-live-validation) |
 | [2](#phase-2) Numeric range and precision | Ready | 1A and 1B | After the Phase 1C closeout, define unsigned and high-precision numeric fixtures. |
 | [3](#phase-3) NULLs, Unicode, and binary lengths | Ready | 1A and 1B | Define nullable and width-boundary fixtures. |
 | [4](#phase-4) Temporal coverage and package correction | Ready | 1A and 1B | Define the scale and source-session matrix. |
@@ -144,6 +145,12 @@ testing, connection limit, attempt ledger, and retry and iteration limits.
 Scope any generalized generator separately, including schema discovery,
 metadata and mapping rules, and support for additional templates or
 from-scratch authoring.
+
+Steps 1 through 5 passed for the first generated artifact. The generated
+package matched the UTC 002 acceptance criteria on the one-row fixture.
+The exact executed package remains local and hash-bound to the retained
+destination. The closeout covers the recorded stack and that fixture.
+[Execution and live validation](test_results.md#phase-1c-execution-and-live-validation)
 
 ## Phase 2
 

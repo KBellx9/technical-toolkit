@@ -26,9 +26,10 @@ Microsoft SSIS mapping files as structural templates.
 | --- | --- |
 | [MySqlToSSIS.xml](MySqlToSSIS.xml) | Maps MySQL source data types to intermediate SSIS data types. |
 | [MySqlToMSSql.xml](MySqlToMSSql.xml) | Defines corresponding SQL Server destination data types. |
-| [test_results.md](test_results.md) | Historical regression results, Phase 1B closeout, and execution and publication hashes. |
+| [test_results.md](test_results.md) | Historical regression results, Phase 1B and 1C closeouts, and reviewed package hashes. |
 | [ROADMAP.md](ROADMAP.md) | Development phases, dependencies, completion criteria, and the next objective. |
 | [create_test_fixture.py](scripts/create_test_fixture.py) | Creates or verifies the project-owned MySQL fixture. |
+| [generate_standard_types_package.ps1](scripts/generate_standard_types_package.ps1) | Builds the x64 ManagedDTS host and generates or verifies the fixed Phase 1C package offline. |
 | [run_baseline_migration.ps1](scripts/run_baseline_migration.ps1) | Compiles and launches the reviewed-package SSIS runner. |
 | [validate_migration.py](scripts/validate_migration.py) | Checks the MySQL source and SQL Server destination without writing to either. |
 | [inspect_source_session.sql](scripts/inspect_source_session.sql) | Appends the source-session settings and fixture offset to the Wizard diagnostic query. |
@@ -282,15 +283,47 @@ The project uses interactive SSMS 21 Wizard generation for fresh baselines
 that exercise the installed XML mappings.
 [Feasibility findings](test_results.md#package-generation-feasibility)
 
-**Phase 1C is not started and is the next development objective.** It will
-qualify a package generated from that template through offline verification,
-explicit authorization of the runner binding, preflight, separately
-approved execution, and all 138 fixture checks. A generalized generator
-would be separate development.
-[Phase 1C plan and acceptance criteria](ROADMAP.md#phase-1c)
+## Phase 1C offline package generation
+
+The [authoring host](scripts/GenerateStandardTypesPackage.cs) pins the
+UTC 002 publication template by SHA-256 and reuses its cached 22-column
+metadata. It updates the preparation DDL and destination rowset for
+`migration_test.dbo.standard_types_phase1c_001`, then uses ManagedDTS
+`Application.SaveToXml`. The launcher compares the saved package with the
+template and reloads it on the registered x64 SSIS 160 runtime. Generation
+and verification use local files without fetching credentials or opening
+database connections. [SaveToXml documentation](https://learn.microsoft.com/en-us/dotnet/api/microsoft.sqlserver.dts.runtime.application.savetoxml?view=sqlserver-2019)
+
+Run from the project directory in 64-bit Windows PowerShell. The
+launcher uses the x64 .NET Framework C# compiler and the registered
+SSIS 160 `ManagedDTS`, `DTSPipelineWrap` and `SQLTask` assemblies.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\generate_standard_types_package.ps1
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\generate_standard_types_package.ps1 -VerifyOnly
+```
+
+The first command writes `standard_types_phase1c_001.dtsx` in the project
+root only after the checks pass. Generation refuses to overwrite an
+existing output. Use `-VerifyOnly` to reload the retained file and report
+its binding. Keep the exact executed bytes locally under the Git ignore
+rule. A fresh generation produces a different identity and hash and
+requires a new review before live use.
+
+Phase 1C is complete for `standard_types` v1 on the recorded stack. The
+generated package passed offline verification, live preflight, and its
+single approved execution. The destination passed all 138 fixture checks
+and preserved the six fractional digits in both the `DATETIME` wall time
+and the projected UTC `TIMESTAMP`. The local package and its SQL Server
+destination were retained.
+[Recorded binding and results](test_results.md#phase-1c-programmatic-ssis-package-generation) · [Phase 1C acceptance criteria](ROADMAP.md#phase-1c)
 
 ## Coverage limits and untested cases
 
+- Phase 1C reuses cached metadata from one reviewed template for one
+  fixture. Schema discovery, other templates, and other provider or
+  runtime combinations require separate verification. Interactive Wizard
+  testing remains the path for exercising the installed XML mappings.
 - The documented Wizard configuration requires a package-level correction
   to preserve microseconds. The runner executes reviewed packages.
   Automated package correction and unattended Wizard package generation

@@ -53,7 +53,10 @@ public static class BaselineMigrationRunner
                 "standard_types_utc_002") },
             { "standard_types_session_002_publication.dtsx", new ReviewedPackage(
                 "534D6C290717AC5E7365AE796A46ADF631A21ABEC7CE67A67CF0D7EF44A46B4C",
-                "standard_types_session_002") }
+                "standard_types_session_002") },
+            { "standard_types_phase1c_001.dtsx", new ReviewedPackage(
+                "75F724F3FEDAE66F4E323A3898693F62BC192176CFBCB2FFE699013A40A395BD",
+                "standard_types_phase1c_001") }
         };
 
     [STAThread]

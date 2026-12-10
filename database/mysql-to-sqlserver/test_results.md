@@ -775,9 +775,126 @@ further.
 
 ## Phase 1C programmatic SSIS package generation
 
-**Not started.** Phase 1C is the next development objective. The feasibility
-review records the Microsoft authoring APIs and the local components.
-The executed UTC 002 original supplies the 138-check control. The output of
-the planned template authoring trial still requires its own offline and
-live verification. Record the trial evidence, limitations, and suitability
-for reuse here when available. [Phase 1C plan](ROADMAP.md#phase-1c)
+**Complete for `standard_types` v1 as of December 10, 2026.** The
+fixed-schema package passed offline generation and verification, live
+preflight, the approved execution and all 138 fixture checks. The executed
+UTC 002 original supplies the one-row, 22-column control. The acceptance
+criteria are 111 schema, five row and 22 value checks. The source
+`DATETIME` wall time and projected UTC `TIMESTAMP` must both retain
+`2026-11-25 12:30:45.123456`. [Phase 1C plan](ROADMAP.md#phase-1c)
+
+| Artifact | SHA-256 | Exact SQL Server destination |
+| --- | --- | --- |
+| `standard_types_utc_002_publication.dtsx` (template) | `03053E44450F5F514C81A80F8C2A6710E47AC354B6C6D3B03E48588555C52A5A` | `migration_test.dbo.standard_types_utc_002` |
+| `standard_types_phase1c_001.dtsx` (local generated package) | `75F724F3FEDAE66F4E323A3898693F62BC192176CFBCB2FFE699013A40A395BD` | `migration_test.dbo.standard_types_phase1c_001` |
+
+The generated package ID is `{89F3790A-E546-4C99-A8A5-B489C3617E93}`
+and its version GUID is `{684E0C55-B0FF-4157-9D8F-2DD1053CC106}`.
+The installed x64 ManagedDTS and authoring assemblies report `16.0.0.0`.
+The local SSIS 160 setup registry reports patch level `16.0.1230.4`.
+The saved package reports format `8` and product version `16.0.1000.6`.
+Read-only inventory confirmed Connector/NET `26.7.0.0` and x64
+`MSOLEDBSQL.1` registration for OLE DB Driver 18 (`18.7.4.0`).
+
+### Offline structure and semantic diff
+
+The authoring host used `LoadPackage` and `SaveToXml` on the pinned
+template, changing the table identifier in the preparation SQL and the
+destination rowset. The semantic comparison accepted the new package
+name, package ID and version GUID, the 160 version stamp, and the removal
+of two empty password placeholders. It compared the remaining XML against
+the template, including the source query, both connection identities and
+settings, the two tasks and precedence constraint, and all cached column
+metadata and lineage. The existing destination component label is a
+template label. The matched DDL and rowset identify the actual target.
+
+The saved package uses `DontSaveSensitive` and has no
+password fields or connection-string password keywords. An independent
+artifact check verified one data-flow path, 22 destination input mappings
+with resolved lineage and external metadata, and all ten
+`DT_DBTIMESTAMP2` entries at scale 6. The generated package reloaded
+successfully through ManagedDTS 160. A second offline invocation and an
+independent file hash both reported the SHA-256 above. The three Phase 1B
+publication hashes still match their recorded values.
+[Reproduction commands](README.md#phase-1c-offline-package-generation)
+
+### Offline test ledger
+
+| Operation | Attempt | Retry | Iteration | Hypothesis and expected outcome | Observed outcome and disposition |
+| --- | --- | --- | --- | --- | --- |
+| Initial authoring probe | 1 | 0 | 1 | The pinned template can be retargeted, saved and reloaded using cached metadata. | The scratch package saved and reloaded. Review identified the 160 version stamp and the removal of the empty password placeholders. |
+| Generation with the semantic comparison | 2 | 0 | 2 | The approved XML differences account for the round trip. The final artifact should publish only on a match. | The comparison refused the candidate and no final package was published. A read-only comparison of the probe isolated indentation kept by the XML reader around the removed placeholders. |
+| Generation after XML reader correction | 3 | 1 | 3 | Ignoring insignificant indentation lets the reviewed round trip match while preserving package property values. | The comparison and ManagedDTS reload passed. The launcher published the final artifact. |
+| Verification of the published bytes | 1 | 0 | 3 | A separate offline invocation reports the same package ID, hash and destination. | `-VerifyOnly` passed and reported the same binding. |
+| Existing Python validator suite | 1 | 0 | 4 | The unchanged offline validator suite passes, including the recorded temporal controls. | All 25 tests passed with Python `3.13.5` invoked directly. The sandbox's `py.exe` inventory found no registered interpreter. |
+| Negative temporal metadata control | 1 | 0 | 5 | Changing only the cached `test_timestamp` destination input scale from 6 to 3 in an isolated copy causes refusal before reload. | The verifier rejected the copy at the semantic comparison with exit `1`. The reviewed package hash was verified independently afterward. |
+
+### Approved live preflight
+
+After the offline handoff, the user explicitly approved the exact
+generated filename, SHA-256 and SQL Server destination above for runner
+allowlisting and live preflight only. The runner received that single
+binding. The existing launcher ran in `Preflight` mode under the Windows
+account holding the project's Credential Manager entries.
+[Runner allowlist](scripts/BaselineMigrationRunner.cs)
+
+| Operation | Attempt | Retry | Live iteration | Expected outcome | Observed outcome |
+| --- | --- | --- | --- | --- | --- |
+| Approved Phase 1C preflight | 1 | 0 | 1 | SSIS 160 loads the allowlisted package, both connection managers authenticate to the designated test environment, the exact target is absent, and the package hash stays fixed. | Exit `0`. The runner verified the SHA-256 before setup and after preflight, loaded the package, verified both provider logins and the designated database and account, and reported `migration_test.dbo.standard_types_phase1c_001` absent. |
+
+Preflight requested one launch. It ran read-only probes and completed
+without invoking package execution. The target absence finding applies
+to the time of preflight.
+
+### Phase 1C execution and live validation
+
+After the passing preflight, the user authorized exactly one execution
+launch for `standard_types_phase1c_001.dtsx`, the SHA-256 in the binding
+table and `migration_test.dbo.standard_types_phase1c_001`. The existing
+runner verified both provider logins and destination absence again
+immediately before execution. The package hash matched the reviewed
+binding before and after the launch. The one authorized launch was
+requested and used, with zero retries and zero remaining launches.
+
+| Operation | Attempt | Retry | Live iteration | Expected outcome | Observed outcome |
+| --- | --- | --- | --- | --- | --- |
+| Authorized SSIS execution | 1 | 0 | 1 | The hash-bound package runs on x64 ManagedDTS 160 against the exact absent destination. | SSIS `Success`, zero error events, runner exit `0`. |
+| Read-only fixture validation | 1 | 0 | 1 | MySQL `standard_types` v1 matches the fixture contract and the landed row passes all 138 checks. | Validator exit `0`. The source fixture, both table checks and all destination checks passed. |
+
+| Destination checks | Passed | Failed |
+| --- | ---: | ---: |
+| Schema | 111 | 0 |
+| Rows | 5 | 0 |
+| Values | 22 | 0 |
+| Total | 138 | 0 |
+
+The destination contained one row with the expected `id=1`. The
+`test_datetime` wall time and the projected UTC `test_timestamp` both
+matched `2026-11-25 12:30:45.123456` in `datetime2(6)`, reproducing the
+executed UTC 002 control. The validator used relative tolerances of
+`2^-24` for `REAL` and `2^-52` for `FLOAT(53)`.
+
+The generated package and the SQL Server destination were retained. The
+hash pinning, offline save and reload, semantic comparison, and live
+transfer are verified for this template, fixture and tool stack. Schema
+discovery, additional templates and generalized mapping behavior require
+separate validation. A replay requires a fresh reviewed destination and
+package binding, preflight and separate execution approval.
+[Offline verification commands](README.md#phase-1c-offline-package-generation)
+
+### Final offline closeout review
+
+The three Phase 1B publication packages and their three executed originals
+matched the recorded SHA-256 values. The two earlier Phase 1B scratch
+packages also matched the hashes in the retained local Phase 1B record.
+The Phase 1C package passed `-VerifyOnly` and retained the approved
+SHA-256 and destination. Its creator fields and inherited OLE DB access
+token setting are empty. The source and documentation scan found no
+credential material, and the runner diff contains only the approved
+binding. All 25 existing offline validator tests passed again. The
+review used local files and requested no live operations.
+
+The exact executed Phase 1C bytes remain local under the package ignore
+rule. The repository change includes the generator source and launcher,
+the runner binding, the closeout documentation, and an ignore rule for
+transient generator executables.
