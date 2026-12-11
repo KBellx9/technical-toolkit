@@ -62,6 +62,11 @@ as not applicable so the review leaves the counts unchanged.
    state where appropriate and authorized. Decide whether to remediate
    after reviewing the evidence.
 
+Before correcting a failing assertion, establish the root cause and verify
+the expected result using evidence independent of the failing observation.
+Correct the assertion to match the stated requirement and preserve the
+acceptance criteria. A passing result alone cannot justify weakening them.
+
 ## Gate retries and stop repeated failures
 
 Before repeating a failed operation, record new evidence or a materially
