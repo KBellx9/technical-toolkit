@@ -898,3 +898,271 @@ The exact executed Phase 1C bytes remain local under the package ignore
 rule. The repository change includes the generator source and launcher,
 the runner binding, the closeout documentation, and an ignore rule for
 transient generator executables.
+
+## Phase 2A offline numeric fixtures and validation
+
+**Offline implementation passed.** Live fixture creation and verification
+were pending at this stage. Work started from `196750c1540134fe5ccd8ac2962e700f658063c0`
+with the recorded mapping revision 1.1. The tests used synthetic
+snapshots and mocked cursors. MySQL, SQL Server, and SSIS were unused.
+[Phase 2A criteria](ROADMAP.md#phase-2a--numeric-fixture-creation-and-validator-expansion)
+
+| v1 MySQL fixture | Rows | Boundary and candidate destination outcome |
+| --- | ---: | --- |
+| `numeric_integers_v1` | 5 | Signed minima, −1, 0, 1, and maxima at all five widths. Unsigned zero, the values immediately below, at, and above the corresponding signed maximum, and the unsigned maximum. Candidate exact representations include `decimal(20,0)` for `BIGINT UNSIGNED`. |
+| `numeric_decimals_v1` | 4 | `DECIMAL(15,4)` control, positive and negative 38-digit whole and fixed-scale values, and the smallest nonzero magnitude at scales 4 and 30. Candidate decimal types preserve declared precision and scale. |
+| `numeric_floats_v1` | 6 | Zero, an ordinary positive value, and both signs of small normal and large finite values for each width. Candidate `REAL` and `FLOAT(53)` use relative tolerances of `2^-24` and `2^-52` with zero absolute tolerance. |
+| `numeric_int32_overflow_v1` and `numeric_int64_overflow_v1` | 1 each | Predict overflow for unsigned `2^31` in SQL Server `int` and unsigned `2^63` in `bigint`. |
+| `numeric_decimal39_overflow_v1` and `numeric_decimal65_overflow_v1` | 2 and 1 | Predict overflow for positive and negative `10^38` and a 65-digit integer decimal in `decimal(38,0)`. |
+| `numeric_decimal_scale_loss_v1` | 1 | Predict a validation failure from scale loss for `1.0001` in `decimal(15,3)`. |
+
+All fixtures have stable integer primary-key IDs. Offline passing
+snapshots matched their candidate destination contracts. Seeded snapshots
+produced distinct failures for overflow, wraparound, decimal precision and
+scale loss, missing or duplicate rows, and floating-point overflow,
+underflow to zero, sign changes, non-finite results, and discrepancies
+beyond tolerance. The exact-value tests use a low-precision decimal
+context with a trap for float use in decimal operations, cover unsigned
+64-bit and 65-digit text round trips, and reject approximate values on
+exact paths. Rejection predictions have no empirical migration outcome.
+[Fixture specifications](scripts/numeric_fixtures.py) · [Offline tests](tests/test_numeric_validation.py)
+
+| Operation | Attempt | Retry | Iteration | Expected outcome | Observed outcome |
+| --- | ---: | ---: | ---: | --- | --- |
+| Initial expanded offline suite | 1 | 0 | 1 | Existing controls pass and the numeric snapshots and mocked readers distinguish seeded failures. | 53 tests passed. |
+| Offline suite with additional reader and compatibility checks | 2 | 0 | 2 | Exact ASCII readback, native float readback, CLI selection, and refusal of approximate exact values preserve the controls. | 56 tests passed, comprising all 25 original tests and 31 new tests. |
+
+Python 3.13.5 ran the suite with
+`& 'C:\Program Files\Python313\python.exe' -B -m unittest discover -s tests -v`.
+The `standard_types` v1 passing snapshot retained all 138 checks
+(111 schema, five rows, and 22 values), and the historical Baseline and
+Precision snapshots still reported two and one temporal value failures,
+respectively. The default fixture command and validator selection passed
+mocked entry-point tests. Historical execution records and packages were
+preserved.
+
+The next planned review covered creation of the exact named MySQL objects
+and read-only source validation via `--source-only`. At this stage, exact
+parameter storage and full-width readback on the recorded drivers were
+still pending. A fixture mismatch, lossy readback, or an accepted seeded
+discrepancy blocks live transfer. Connector/NET and SSIS behavior remain
+for later subdivisions.
+
+### Phase 2A corrective offline review
+
+The read-only review found that identical source and destination
+discrepancies could pass through the reusable comparator's supplied-source
+path. It also found that a compatible-looking empty table could reach
+`INSERT` without constraint, index, or trigger verification, and that
+wraparound in a sufficiently wide destination was reported as a generic
+value mismatch. Corrective work used the same v1 fixture definitions and
+candidate destination schemas.
+
+| Finding | Correction and offline evidence |
+| --- | --- |
+| Comparator integrity | Independently check supplied source rows against the fixture and always use the authoritative fixture rows for numeric destination comparison. Regressions reject mirrored corruption, missing rows, extra rows, duplicate rows, and substituted IDs. Native floating-point sources still pass when they match the fixture. A mirrored floating-point change within destination tolerance fails source verification. |
+| Existing-table safety | Pin the table definition within the transaction, verify its ownership and table options, require the expected constraints and index, and establish visibility of trigger metadata before accepting zero triggers. Mocked unsafe or unreadable metadata stops before `INSERT`, including checks, foreign keys, additional indexes, triggers, uncertain visibility, and autocommit. A fresh fixture stops before `CREATE TABLE` if trigger visibility is unproven. [Metadata queries](README.md#mysql-fixture-safety-checks) |
+| Wraparound diagnostics | Identify values consistent with signed or unsigned width conversion in correctly sized integer and decimal columns. The diagnostic reports the numerical pattern. The responsible stage remains unverified. |
+
+| Operation | Attempt | Retry | Iteration | Observed outcome |
+| --- | ---: | ---: | ---: | --- |
+| Corrective offline suite | 1 | 0 | 1 | 62 tests ran. One assertion classified the catalog query's `ORDER BY` as a fixture data read. |
+| Corrective suite after refining the query assertion | 2 | 1 | 2 | All 63 tests passed, comprising 25 original tests and 38 numeric tests. This run included a regression for redaction and connection closure after a metadata query error. |
+| Corrective suite after binding privilege proof to the active session | 3 | 0 | 3 | All 63 tests passed. The metadata query derives the grant identity directly from `CURRENT_USER()`. |
+
+Python 3.13.5 ran the full suite with the same command as the initial
+Phase 2A tests. The passing `standard_types` v1 snapshot retained exactly
+111 schema, five row, and 22 value checks. The historical Baseline and
+Precision controls still produced their two and one expected temporal
+failures, respectively.
+
+The two-step implementation at this stage required authorization for
+session and privilege metadata reads as `migration_agent` in MySQL
+`migration_test`, followed by creation of absent tables, insertion into
+verified empty fixtures, and read-only source verification. The eight
+v1 tables and their 21 fixture rows were the same as in the initial plan.
+A restricted or role-only grant could leave trigger visibility unproven.
+No privilege change was part of the fixture operation. Actual MySQL
+metadata visibility, storage, and driver readback were pending.
+
+### Phase 2A atomic numeric fixture creation
+
+The read-only MySQL 8.0.43 inventory confirmed all eight registered
+numeric tables absent on `migration_test`. The applicable database
+grant used the escaped spelling `migration\_test` and included
+`SELECT`, `CREATE`, and `INSERT`. The account lacked `TRIGGER`.
+The inventory established the blocker for the prior two-step creation
+design. It performed no fixture writes.
+
+The user approved fresh-only atomic InnoDB `CREATE TABLE ... SELECT` and
+explicitly approved independent post-commit verification in place of
+pre-commit stored-value verification for the eight registered numeric
+fixtures only. The SQL builder preserves all source declarations, the
+ownership comment, column order and primary key. The seed projection
+uses typed bound constants and uniform casts in every `UNION ALL`
+branch. `BIGINT UNSIGNED` and 65-digit decimals use exact base-ten text.
+
+The loader rejects existing objects, captures statement diagnostics
+before issuing verification queries, and requires zero diagnostics.
+Offline tests distinguish a name collision, a confirmed server rejection,
+and an unknown outcome. They verify that missing diagnostics or a
+post-commit mismatch prevent qualification without emitting follow-up
+writes. The readback uses a new read-only transaction and compares the
+actual schema and stored rows with the authoritative fixture. The
+existing-table trigger proof recognizes the escaped literal schema grant
+and leaves overlapping wildcard-grant evidence unproven.
+
+| Operation | Attempt | Retry | Iteration | Observed outcome |
+| --- | ---: | ---: | ---: | --- |
+| Atomic creation offline suite | 1 | 0 | 1 | All 68 tests passed. |
+| Full suite with post-commit schema and cleanup-error regressions | 2 | 0 | 2 | All 70 tests passed, comprising the original 25 tests and 45 numeric tests. |
+
+Both runs used Python 3.13.5, offline snapshots, and mocked connections.
+The `standard_types` v1 passing snapshot retained exactly 111 schema,
+five row, and 22 value checks. The historical Baseline and Precision
+snapshots still produced their expected two and one temporal failures,
+respectively.
+
+The approved live qualification proceeded in stages using
+`migration_agent` and the existing connection helper. Read-only identity,
+session, fresh-name and seed projection checks preceded the separately
+approved `migration_test.numeric_integers_v1` pilot. The pilot's statement
+diagnostics and exact post-commit readback were reviewed before creation
+of the remaining seven fixtures was approved.
+
+### Phase 2A live MySQL fixture qualification
+
+MySQL **8.0.43** and Connector/Python **26.10.0** used
+`MySQLCursorPrepared` as `migration_agent@localhost` in `migration_test`.
+The session was `REPEATABLE-READ`, with autocommit off and a writable
+creation transaction. The SQL modes were `ONLY_FULL_GROUP_BY`,
+`STRICT_TRANS_TABLES`, `NO_ZERO_IN_DATE`, `NO_ZERO_DATE`,
+`ERROR_FOR_DIVISION_BY_ZERO`, and `NO_ENGINE_SUBSTITUTION`. SQL notes were
+enabled. Connector/Python automatic warning retrieval and
+raise-on-warning were both disabled. The direct escaped schema grant
+`migration\_test` included `SELECT`, `CREATE`, and `INSERT`, with no
+`TRIGGER` privilege, active roles, or partial revokes.
+
+| Read-only stage | Attempt | Retry | Observed outcome |
+| --- | ---: | ---: | --- |
+| Initial MySQL inventory | 1 | 0 | The sandbox could not access the existing MySQL Credential Manager entry. No connection opened. |
+| MySQL inventory in the authorized credential context | 2 | 1 | All eight names returned MySQL error `1146`. The original direct grant check could not establish trigger visibility for any fixture. |
+| Grant cross-check | 1 | 0 | `SHOW GRANTS` and the grant catalog showed the escaped schema spelling and confirmed the account lacked `TRIGGER`. This blocked the two-step creation plan and led to the approved atomic revision. |
+| First typed seed projection preflight | 1 | 0 | The harness expected an exact three-privilege grant list. The prior evidence established those three privileges were included. Preflight stopped before any projection ran. |
+| Corrected typed seed projection preflight and execution | 2 | 1 | Reconfirmed the required direct grants, absence of `TRIGGER`, and absence of all eight names. All 21 prepared projection rows matched the registered values, aliases, and order with zero diagnostics. Exact columns returned decimal metadata with the expected scale. The two floating-point columns returned native `FLOAT` and `DOUBLE`. The projection's nullable flags described expressions. |
+
+The separately approved five-row integer pilot passed first. The seven
+remaining fixtures were then created in the approved sequence, with
+each fixture fully qualified before the next statement. Each target in
+the table below was absent immediately before its single
+`CREATE TABLE ... SELECT`. The loader captured **zero creation
+diagnostics** before post-commit readback. All creates were acknowledged
+and **no creation retries** were requested.
+
+| Retained table in MySQL `migration_test` | Rows | Columns | Statement and ordered parameters SHA-256 |
+| --- | ---: | ---: | --- |
+| `numeric_integers_v1` | 5 | 11 | `27a1dac549c1009dd7c888c8f2eb5093eb212e439e673064fc986b9d52ca04b8` |
+| `numeric_decimals_v1` | 4 | 4 | `12d33ed823b3fdb87ad8a1bf9c2eef1622bb443a38b6bb39b43334f9b50bcf2a` |
+| `numeric_floats_v1` | 6 | 3 | `ec88c21f521c3af401ed8d72b0638c221515b37f39a1e8caa387a90cc1926ea6` |
+| `numeric_int32_overflow_v1` | 1 | 2 | `4fa1daeba90d7b51143855032056ed2b41c1ef030a3b57a3103986b2f20f0e3c` |
+| `numeric_int64_overflow_v1` | 1 | 2 | `84e342e9b364037038b61b949b8a1a9cda3933a06a189ab51d0c9733b22da19a` |
+| `numeric_decimal39_overflow_v1` | 2 | 2 | `edbd09b65fbac38fc3cf87515a09d3f4367ed298982f9a6a82abada4cdf607a6` |
+| `numeric_decimal65_overflow_v1` | 1 | 2 | `a3fc9da156ceed69e315518d77be438db3a31ec1244187c46095dcbc9031fd66` |
+| `numeric_decimal_scale_loss_v1` | 1 | 2 | `16a09bbf7a936ba31b7b759c1d5db69b4e8c1d23dc5a06bd867fe83e7775c832` |
+| **Total** | **21** | | |
+
+Each fingerprint covers the compact ASCII JSON encoding of the generated
+statement and its ordered bound parameters. The loader verified the
+committed InnoDB base table, ownership marker, exact column order,
+declared widths, signedness, precision, scale and nullability, and the
+primary key and sole index. Its read-only comparison and each separate
+`--source-only` invocation matched every registered row ID and stored
+value. All eight source-only invocations returned exit code `0`. Checks
+included the unsigned 64-bit maximum, the 65-digit MySQL decimal, and
+the registered finite `FLOAT` and `DOUBLE` values at their source
+widths. The five rejection probes represent verified MySQL inputs and
+retain their predicted downstream outcomes.
+
+### Phase 2A live SQL Server numeric readback
+
+Read-only SQL Server qualification used `migration_agent` in
+`migration_test` on **SQL Server 2022 `16.0.1230.4`** (reported product
+level `RTM`) at compatibility level `160`, with **Microsoft ODBC
+Driver 17 `17.10.0006`** (`msodbcsql17.dll`) and **pyodbc `5.5.0`**.
+The session used `READ COMMITTED` with connection autocommit off.
+`IMPLICIT_TRANSACTIONS` was off, the observed transaction count was
+one, `ANSI_WARNINGS` was on, and `ARITHABORT` and
+`NUMERIC_ROUNDABORT` were off.
+
+| SQL Server type | Values | Boundary coverage | Server and driver precision / scale | Observed readback |
+| --- | ---: | --- | --- | --- |
+| `BIGINT` | 2 | Signed minimum and maximum | 19 / 0 | Native Python `int` and validator text parsed to `int`, both exact |
+| `DECIMAL(20,0)` | 4 | Zero, unsigned 64-bit maximum, and both signed 20-digit boundaries | 20 / 0 | Native `Decimal` and validator text parsed to `Decimal`, both exact |
+| `DECIMAL(38,0)` | 2 | Positive and negative 38-digit boundaries | 38 / 0 | Native `Decimal` and validator text parsed to `Decimal`, both exact |
+| `DECIMAL(38,30)` | 4 | Both signed boundaries and both signs of the smallest nonzero magnitude | 38 / 30 | Native `Decimal` and validator text parsed to `Decimal`, both exact at scale 30 |
+| `REAL` | 6 | Zero, ordinary value, and both signs of `2^-126` and `2^127` | 24 binary bits / 0 | Native Python `float` and validator native readback matched expected hexadecimal values |
+| `FLOAT(53)` | 6 | Zero, ordinary value, and both signs of `2^-1022` and `2^1023` | 53 binary bits / 0 | Native Python `float` and validator native readback matched expected hexadecimal values |
+| **Total** | **24** | | | **Zero diagnostics across the passing probes** |
+
+The probes compared native ODBC values against independently specified
+expected values. The validator ran its normal numeric reader over the
+same typed, derived `SELECT` inputs. The exact path used
+`CONVERT(varchar(80), ...)` and the existing exact-text parser. The
+floating-point path compared hexadecimal representations on both
+readbacks. Each connection closed after its attempt.
+
+| Authorized SQL Server attempt | Observed outcome and disposition |
+| --- | --- |
+| Initial read-only qualification | `BIGINT` passed both readback paths with zero diagnostics. The four-value `DECIMAL(20,0)` probe stopped with `DataError`, SQLSTATE `22003`, before any result was evaluated. Later probes did not run on this attempt. |
+| Corrected read-only retry for the five outstanding types | All 22 planned bindings passed exact offline round-trip checks. The three decimal probes qualified all 10 values with zero diagnostics. `REAL` returned six native floats with zero diagnostics and precision 24, scale 0. The probe's expectation of a precision field of 7 stopped it before value comparison. `FLOAT(53)` did not run on this attempt. |
+| Targeted read-only qualification for `REAL` and `FLOAT(53)` | All 12 native parameters passed the offline hexadecimal round trip. Server type catalog metadata and a zero-row typed ODBC query independently confirmed 24-bit `REAL` and 53-bit `FLOAT(53)`, both with scale 0. All 12 values matched through both live readbacks with zero diagnostics. The previously qualified integer and decimal probes were retained. |
+
+The initial decimal probe applied Python's `f` format to integer
+parameters, which coerced them through binary floating point. The
+20-digit integer boundary could round to a 21-digit value before binding.
+The corrected probe used the existing exact serializer, which uses
+`str()` for integers and fixed-point formatting for `Decimal`.
+All four `DECIMAL(20,0)` input strings round-tripped locally, followed
+by the live pass through both readbacks. [Python integer formatting rules](https://docs.python.org/3.13/library/string.html#format-specification-mini-language)
+
+The first `REAL` assertion used the seven-decimal-digit precision
+convention for `REAL` to check a driver field that reported binary
+precision. The targeted probe checked the server's `sys.types` metadata
+and a zero-row typed driver description before testing values. They
+agreed with the registry at 24 binary bits for `REAL` and 53 for
+`FLOAT(53)`. Both runtime result sets retained that metadata. The
+hexadecimal equality requirement stayed in force.
+[SQL Server floating-point precision](https://learn.microsoft.com/en-us/sql/t-sql/data-types/float-and-real-transact-sql?view=sql-server-ver16) · [SQL Server value precision and scale](https://learn.microsoft.com/en-us/sql/t-sql/functions/sql-variant-property-transact-sql?view=sql-server-ver16)
+
+### Phase 2A closeout
+
+**Complete.** The eight MySQL fixtures and 21 stored rows satisfy
+source qualification. SQL Server read-only probes satisfy driver and
+validator readback qualification for the six tested types and 24 values.
+The closeout reran all **70 offline tests** with Python 3.13.5 using
+`& 'C:\Program Files\Python313\python.exe' -B -m unittest discover -s tests -v`.
+The original 25 tests and 45 numeric tests passed. The
+`standard_types` v1 control passed exactly **111 schema, 5 row, and 22
+value checks**. The historical Baseline and Precision snapshots retained
+their expected two and one temporal failures. Passing and seeded failing
+cases continued to cover overflow, wraparound, precision and scale loss,
+floating-point discrepancies, and missing or duplicate rows. The default
+Phase 1 fixture and validation paths passed their compatibility controls.
+
+The closeout recomputed all eight statement fingerprints from the
+current fixture registry and loader. They matched the live records.
+All ten recorded Phase 1 package hashes and both repository XML mapping
+hashes also matched. The original Phase 1 test file was unchanged.
+The closeout used existing evidence and offline checks. All live work
+recorded above used separately approved MySQL creation or read-only
+database scopes, with connections closed at the end of each operation.
+
+Phase 2A qualified source storage and SQL Server driver readback.
+Connector/NET, Wizard metadata, SSIS conversion, generated numeric
+packages, and landed destination schemas and values remain untested.
+The predicted integer overflow, decimal overflow, and scale-loss
+outcomes still need observed evidence. The retained MySQL fixtures
+require fresh read-only source validation before any migration. Phase 2B
+remains unstarted. Its next eligible task is the integer Wizard baseline
+under the applicable approvals.
+[Phase 2 roadmap and approval boundaries](ROADMAP.md#phase-2)

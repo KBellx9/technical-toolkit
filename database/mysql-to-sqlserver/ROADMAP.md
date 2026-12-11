@@ -16,8 +16,14 @@ session.
 **Phase 1C is complete for `standard_types` v1.** The fixed-schema
 package passed offline verification, live preflight, a single approved
 execution and all 138 live fixture checks. The generated package and
-destination were retained. Phase 2 is the next development objective.
+destination were retained.
 [Results and binding](test_results.md#phase-1c-programmatic-ssis-package-generation)
+
+**Phase 2A is complete.** All eight MySQL fixtures and 21 rows passed
+independent stored verification, all 24 SQL Server readback values
+passed, and the offline suite preserved the 138-check standard fixture
+control. Phase 2B remains unstarted.
+[Phase 2A closeout](test_results.md#phase-2a-closeout)
 
 The starting evidence is the December 4, 2026 regression on one 22-column fixture row. The original Baseline, Precision, and UTC packages passed 20, 21, and 22 of 22 value checks, respectively. UTC 001 also passed 111 schema checks and five row checks. The runner binds the historical and Phase 1B publication copies to the destinations populated by their executed originals. Keep the original fixture, package artifacts, and execution records when preparing fresh trials. [Historical publication hashes](test_results.md#publication-package-hashes) · [Phase 1B publication hashes](test_results.md#phase-1b-publication-package-hashes)
 
@@ -27,7 +33,8 @@ The starting evidence is the December 4, 2026 regression on one 22-column fixtur
 | [Package generation feasibility](#package-generation-feasibility) | Complete | Existing runner, environment inventory, and available documentation | ManagedDTS 160 template authoring is the recommended candidate for Phase 1C. [Feasibility findings](test_results.md#package-generation-feasibility) |
 | [1B](#phase-1b) Live baseline reproduction | Complete | 1A complete. Baseline 002 reproduced the historical values, UTC 002 passed all checks, and Session 002 captured the comparable source session. | One-row fixture and recorded stack verified. [Closeout](test_results.md#session-002-execution-and-phase-1b-closeout) |
 | [1C](#phase-1c) Programmatic SSIS Package Generation | Complete | Feasibility review, Phase 1B UTC 002 control, offline checks and live preflight passed. | The approved generated package ran once and passed all 138 fixture checks. [Closeout](test_results.md#phase-1c-execution-and-live-validation) |
-| [2](#phase-2) Numeric range and precision | Ready | 1A, 1B and 1C complete | Begin 2A with approval, then qualify integer, decimal and floating-point cases independently. |
+| [2](#phase-2) Numeric range and precision | In progress | 1A, 1B and 1C complete | Phase 2A is complete. Phase 2B is the next eligible subdivision after approval. |
+| [2A](#phase-2a--numeric-fixture-creation-and-validator-expansion) Numeric fixtures and validator | Complete | 1A, 1B and 1C complete | Eight MySQL fixtures, SQL Server driver readback, and the offline suite passed. [Evidence](test_results.md#phase-2a-closeout) |
 | [3](#phase-3) NULLs, Unicode, and binary lengths | Ready | 1A and 1B | Define nullable and width-boundary fixtures. |
 | [4](#phase-4) Temporal coverage and package correction | Ready | 1A and 1B | Define the scale and source-session matrix. |
 | [5](#phase-5) Schema objects | Waiting | 1B and verified mappings for the types used in the schema fixture | Design the parent/child fixture and review the identity-loading path. |
@@ -155,10 +162,11 @@ destination. The closeout covers the recorded stack and that fixture.
 ## Phase 2
 
 Qualify signed and unsigned integer widths, high-precision decimals, and
-floating-point extremes. Phase 2 implementation remains unstarted. Begin
-2A after implementation approval. Once 2A passes, 2B, 2C and 2D
-can be selected independently and their tests run sequentially. Close
-out in 2E once each numeric family has a recorded disposition.
+floating-point extremes. Phase 2A established the verified source
+fixtures and numeric readback path. Phases 2B, 2C, and 2D can be
+selected independently and their tests run sequentially under the
+applicable approvals. Close out in 2E once each numeric family has a
+recorded disposition.
 
 ### Package path and approval boundaries
 
@@ -222,6 +230,34 @@ destination before considering another authorized attempt.
 - **Stop.** Pause before live transfer if the fixture differs from its
   definition, a reader can lose precision, or the validator accepts a
   seeded discrepancy.
+
+The approved architectural revision uses one fresh-only InnoDB
+`CREATE TABLE ... SELECT` per registered numeric fixture in MySQL
+`migration_test`. For these eight fixtures only, mandatory independent
+post-commit verification replaces pre-commit stored-value checking. A
+fixture qualifies after confirmed creation, zero statement diagnostics,
+and exact read-only schema and stored-row verification. Revalidate the
+source immediately before migration and require the recorded creation
+qualification. The numeric loader refuses existing objects. Any
+separately reviewed existing-table write remains subject to the trigger
+visibility gate.
+
+Stop on unsafe session settings, name collisions, uncertain execution
+outcomes, diagnostic conditions, or a definition or value mismatch.
+Retain committed tables that fail qualification for investigation.
+
+**Complete.** All eight MySQL create statements returned zero diagnostics
+with no creation retries. Independent verification matched all 21 stored
+rows to the fixture definitions. SQL Server returned all 24 probe values
+through the native and validator readback paths across the six tested
+types. All 70 offline tests passed, including the original 25 and the
+exact 138-check `standard_types` v1 control.
+
+The next eligible task after approval is the Phase 2B integer Wizard
+baseline. Revalidate the retained source before migration. Numeric
+Connector/NET and SSIS transfer behavior, landed destination schemas
+and values, and actual rejection outcomes remain open in 2B–2D.
+[Phase 2A closeout](test_results.md#phase-2a-closeout)
 
 ### Phase 2B — Signed and unsigned integer boundaries
 

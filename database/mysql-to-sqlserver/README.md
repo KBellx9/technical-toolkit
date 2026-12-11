@@ -29,6 +29,7 @@ Microsoft SSIS mapping files as structural templates.
 | [test_results.md](test_results.md) | Historical regression results, Phase 1B and 1C closeouts, and reviewed package hashes. |
 | [ROADMAP.md](ROADMAP.md) | Development phases, dependencies, completion criteria, and the next objective. |
 | [create_test_fixture.py](scripts/create_test_fixture.py) | Creates or verifies the project-owned MySQL fixture. |
+| [numeric_fixtures.py](scripts/numeric_fixtures.py) | Defines Phase 2A numeric source fixtures, candidate destination schemas, and comparison rules. |
 | [generate_standard_types_package.ps1](scripts/generate_standard_types_package.ps1) | Builds the x64 ManagedDTS host and generates or verifies the fixed Phase 1C package offline. |
 | [run_baseline_migration.ps1](scripts/run_baseline_migration.ps1) | Compiles and launches the reviewed-package SSIS runner. |
 | [validate_migration.py](scripts/validate_migration.py) | Checks the MySQL source and SQL Server destination without writing to either. |
@@ -164,8 +165,9 @@ the snapshot schema. Supply integer metadata as integers, nullability as a
 Boolean, and temporal values as ISO datetime text or Python `datetime`
 objects. ISO text preserves a seventh fractional digit when present.
 Numeric comparison preserves exact decimal and integer values and uses the
-case's tolerance for floating-point values. The existing live CLI still
-reads `standard_types` v1 and uses its verified MySQL values for comparison.
+case's tolerance for floating-point values. The live CLI defaults to
+`standard_types` v1 and uses its verified MySQL values for comparison.
+Use `--case` to select a registered numeric fixture.
 
 Mismatch diagnostics report row positions, expected column names, counts,
 and failure reasons. Row IDs, source and destination payloads, and names of
@@ -174,6 +176,99 @@ undeclared fields stay out of the output. [Offline examples](tests/test_validate
 Run the offline suite with `py -3 -B -m unittest discover -s tests -v`.
 If the launcher cannot find Python, invoke the installed Python 3.13
 executable directly with the same arguments. [Phase 1A results](test_results.md#phase-1a-offline-validation) · [Snapshot hardening results](test_results.md#phase-1a-snapshot-validation-hardening)
+
+### Phase 2A numeric fixtures
+
+**Phase 2A is complete.** MySQL 8.0.43 and Connector/Python 26.10.0
+created all eight v1 fixtures in `migration_test` under the existing
+`migration_agent` grants. Each atomic create returned zero diagnostics
+and required zero retries. The loader and a separate source-only run
+independently verified the schema and all 21 stored rows.
+[Fixture definitions](scripts/numeric_fixtures.py) · [MySQL results and statement fingerprints](test_results.md#phase-2a-live-mysql-fixture-qualification)
+
+Read-only probes on SQL Server `16.0.1230.4`, ODBC Driver 17
+(`17.10.0006`), and pyodbc `5.5.0` verified 24 values across `BIGINT`,
+`DECIMAL(20,0)`, `DECIMAL(38,0)`, `DECIMAL(38,30)`, `REAL`, and
+`FLOAT(53)` through native and validator readback. The decimal
+serialization and `REAL` metadata assertion failures and subsequent
+passing probes are recorded in the test ledger. Destination schemas
+remain candidate contracts for migration. The five rejection probes
+are qualified MySQL inputs, with SQL Server and SSIS outcomes pending
+the corresponding migration trials.
+[SQL Server readback and diagnostic ledger](test_results.md#phase-2a-live-sql-server-numeric-readback)
+
+The default fixture and validation commands still select
+`standard_types` v1. The integer fixture is already retained. Use
+`--case` and `--source-only` to revalidate its schema and stored rows
+read-only. Supply an explicit SQL Server destination once its data is
+available for authorized validation.
+
+```powershell
+py -3 -B scripts/validate_migration.py --case numeric_integers_v1 --source-only
+$reviewedDestination = 'your_reviewed_destination'
+py -3 -B scripts/validate_migration.py --case numeric_integers_v1 --table $reviewedDestination
+```
+
+Numeric validation checks MySQL ownership, column declarations and stored
+rows before reading SQL Server. It uses exact-text projections for
+integers and decimals and native readback for floating-point values.
+For landed destinations, SQL Server catalog metadata supplies the
+declared type, precision, scale and nullability. Phase 2A qualified
+the readback expressions and comparisons using typed `SELECT` probes.
+Decimal comparison checks exact value and representability without
+decimal-context rounding. The `REAL` and `FLOAT(53)` qualification
+values matched bit-for-bit at their registered widths. Their migration
+comparison tolerances remain `2^-24` and `2^-52`, with zero absolute
+tolerance. Diagnostics use fixture column names, row positions, and
+failure reasons.
+[Phase 2A roadmap](ROADMAP.md#phase-2a--numeric-fixture-creation-and-validator-expansion)
+
+#### MySQL fixture safety checks
+
+Phase 2A used one approved fresh-only InnoDB `CREATE TABLE ... SELECT`
+statement per registered numeric fixture in MySQL `migration_test`.
+The statement explicitly declares the schema, primary key, engine, and
+ownership comment. Its inputs are bound fixture constants. Every branch
+uses the same explicit cast for each column. Integer and decimal
+parameters use exact base-ten text. The loader checks session identity,
+the server version, autocommit, strict SQL mode, `NO_ENGINE_SUBSTITUTION`,
+and SQL notes. Connector/Python statement diagnostics are captured
+immediately after execution. The diagnostic count must be zero.
+
+A successful statement commits the new table and its seed rows. The
+loader then opens a separate read-only transaction and verifies the
+actual definition and complete row set against the registered source
+contract. A zero-row table read pins the definition while the loader
+checks `information_schema.TABLES`, `COLUMNS`, `TABLE_CONSTRAINTS`, and
+`STATISTICS`. The only constraint and index are the declared primary
+key and its index. Qualification also requires the exact row count,
+row ID set, and stored values.
+
+A catalog match for a preexisting object and a concurrent name collision
+both stop creation. A confirmed server rejection and an unknown
+execution outcome have separate diagnostics. Resolve an unknown outcome
+read-only once the original statement has ended. A retry requires
+confirmed absence and review under the project retry limits. A committed
+unqualified fixture remains in place for investigation.
+
+Require the recorded creation qualification and rerun `--source-only`
+immediately before any separately approved migration activity. A
+source-only match establishes schema and data at the time of the read.
+Creation provenance and trigger visibility require their own evidence.
+The fresh-only loader refuses all writes to existing numeric fixtures.
+Any separately reviewed existing-table write requires proof of trigger
+visibility and zero triggers while the definition is pinned. The
+existing-table check recognizes the literal escaped database grant
+`migration\_test` when `@@GLOBAL.partial_revokes` is off and rejects
+ambiguous overlapping wildcard grant evidence.
+[Fixture safety checks](scripts/create_test_fixture.py) · [Atomic creation evidence](test_results.md#phase-2a-atomic-numeric-fixture-creation)
+
+The comparator independently verifies any supplied numeric source rows
+against the fixture, including the full row ID set and exact stored
+values. Destination comparison uses the fixture as its reference.
+Integer wraparound diagnostics report values consistent with a signed or
+unsigned width conversion. Establishing the provider or pipeline cause
+requires separate evidence. [Corrective offline results](test_results.md#phase-2a-corrective-offline-review)
 
 ## Verified Destination Data Type Mappings
 
@@ -328,9 +423,10 @@ destination were retained.
   to preserve microseconds. The runner executes reviewed packages.
   Automated package correction and unattended Wizard package generation
   remain unverified.
-- The regression verifies representative values only. Untested boundaries
-  include unsigned integer widths and maxima, signed maxima, overflow,
-  high-precision decimals, floating-point extremes, and NULL handling.
+- The SSIS regression verifies representative `standard_types` values.
+  Numeric boundary transfers still need qualification, including unsigned
+  maxima, signed maxima, overflow, high-precision decimals, and
+  floating-point extremes. NULL handling also remains untested.
 - Untested specialized types include BIT and BOOLEAN, ENUM and SET, JSON,
   TIME and extended durations, spatial values, and the additional BLOB sizes.
 - Empty values, supplementary Unicode, maximum text and binary lengths,

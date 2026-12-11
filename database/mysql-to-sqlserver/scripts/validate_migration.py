@@ -19,9 +19,15 @@ import math
 import re
 
 from create_test_fixture import (
-    COLUMNS, DATABASE, TABLE, TABLE_COMMENT, FixtureError, verify_rows, verify_schema,
+    COLUMNS, DATABASE, TABLE, TABLE_COMMENT, FixtureError, read_numeric_fixture, verify_numeric_rows,
+    verify_numeric_transaction, verify_rows, verify_schema,
 )
 from db_connections import connect_mysql, connect_sqlserver
+from numeric_fixtures import (
+    ColumnMetadata, EXACT_TEXT_WIDTH, FLOAT_MAX, FLOAT_RELATIVE_TOLERANCES, INTEGER_RANGES,
+    MYSQL_INTEGER_BITS, NUMERIC_FIXTURES, NumericFixture, decimal_difference, floating_difference,
+    integer_difference, parse_exact_text,
+)
 
 
 # SQL Server numeric precision and scale only apply to numeric columns.
@@ -29,7 +35,6 @@ from db_connections import connect_mysql, connect_sqlserver
 # code units. -1 denotes MAX. NOT NULL comes from the recreated source
 # fixture. The historical results do not record destination nullability.
 # Each tuple gives (type, length, precision, scale, nullable).
-ColumnMetadata = tuple[str, int | None, int | None, int | None, bool]
 EXPECTED: dict[str, ColumnMetadata] = {
     "id": ("int", None, 10, 0, False),
     "test_tinyint": ("smallint", None, 5, 0, False),
@@ -55,13 +60,8 @@ EXPECTED: dict[str, ColumnMetadata] = {
     "test_blob": ("varbinary", -1, None, None, False),
 }
 ATTRIBUTES = ("type", "length", "precision", "scale", "nullable")
-INTEGER_RANGES = {
-    "tinyint": (0, 255),
-    "smallint": (-(2**15), 2**15 - 1),
-    "int": (-(2**31), 2**31 - 1),
-    "bigint": (-(2**63), 2**63 - 1),
-}
-NUMERIC_TYPES = INTEGER_RANGES.keys() | {"decimal", "real", "float"}
+EXACT_TYPES = INTEGER_RANGES.keys() | {"decimal"}
+NUMERIC_TYPES = EXACT_TYPES | FLOAT_MAX.keys()
 TEMPORAL_COLUMNS = frozenset({"test_datetime", "test_timestamp"})
 DATETIME_TYPES = {"datetime", "datetime2", "smalldatetime", "datetimeoffset"}
 ISO_DATETIME = re.compile(
@@ -81,6 +81,7 @@ class ValidationCase:
     temporal_columns: frozenset[str]
     float_relative_tolerances: Mapping[str, float]
     row_id: str = "id"
+    numeric_fixture: NumericFixture | None = None
 
     def __post_init__(self):
         if self.row_id not in self.columns:
@@ -92,8 +93,21 @@ STANDARD_TYPES = ValidationCase(
     columns=EXPECTED,
     expected_rows=({name: value for name, _, value in COLUMNS},),
     temporal_columns=TEMPORAL_COLUMNS,
-    float_relative_tolerances={"real": 2**-24, "float": 2**-52},
+    float_relative_tolerances=FLOAT_RELATIVE_TOLERANCES,
 )
+
+NUMERIC_CASES = {
+    name: ValidationCase(
+        fixture=fixture.comment,
+        columns=fixture.destination_columns,
+        expected_rows=fixture.row_dicts(fixture.rows),
+        temporal_columns=frozenset(),
+        float_relative_tolerances=FLOAT_RELATIVE_TOLERANCES,
+        row_id=fixture.row_id,
+        numeric_fixture=fixture,
+    )
+    for name, fixture in NUMERIC_FIXTURES.items()
+}
 
 
 class ValidationError(Exception):
@@ -124,12 +138,16 @@ def identifier(value):
     return value
 
 
+def assert_mysql_scope(cursor):
+    cursor.execute("SELECT DATABASE(), CURRENT_USER()")
+    database, account = cursor.fetchone()
+    if database != DATABASE or account.split("@", 1)[0] != "migration_agent":
+        raise ValidationError("MySQL connection is outside the authorized test scope.")
+
+
 def read_source():
     with closing(connect_mysql()) as conn, closing(conn.cursor()) as cursor:
-        cursor.execute("SELECT DATABASE(), CURRENT_USER()")
-        database, account = cursor.fetchone()
-        if database != DATABASE or account.split("@", 1)[0] != "migration_agent":
-            raise ValidationError("MySQL connection is outside the authorized test scope.")
+        assert_mysql_scope(cursor)
         verify_schema(cursor)
         # UNIX_TIMESTAMP reads the stored UTC epoch as a decimal with six digits.
         # On MySQL 8.0.43 the UTC CAST returned whole seconds for this fixture.
@@ -150,7 +168,50 @@ def read_source():
         return [dict(zip(names, row, strict=True)) for row in rows]
 
 
-def read_destination(schema, table):
+def read_numeric_source(fixture):
+    with closing(connect_mysql()) as conn, closing(conn.cursor(prepared=True)) as cursor:
+        conn.start_transaction(readonly=True)
+        assert_mysql_scope(cursor)
+        verify_numeric_transaction(cursor)
+        return read_numeric_fixture(cursor, fixture)
+
+
+def read_numeric_destination(cursor, qualified, columns, case):
+    names = []
+    projection = []
+    for name, expected in case.columns.items():
+        if name not in columns:
+            continue
+        actual_kind = columns[name][0]
+        if expected[0] in EXACT_TYPES and actual_kind in EXACT_TYPES:
+            projection.append(f"CONVERT(varchar({EXACT_TEXT_WIDTH}), [{name}])")
+        elif expected[0] in FLOAT_MAX and actual_kind in FLOAT_MAX:
+            projection.append(f"[{name}]")
+        else:
+            continue
+        names.append(name)
+    if case.row_id not in names:
+        cursor.execute(f"SELECT COUNT_BIG(*) FROM {qualified}")
+        return columns, cursor.fetchone()[0], []
+    cursor.execute(
+        f"SELECT TOP ({len(case.numeric_fixture.rows) + 1}) {', '.join(projection)} "
+        f"FROM {qualified} ORDER BY [{case.row_id}]"
+    )
+    try:
+        rows = [
+            {
+                name: parse_exact_text(value, decimal=columns[name][0] == "decimal")
+                if columns[name][0] in EXACT_TYPES else value
+                for name, value in zip(names, row, strict=True)
+            }
+            for row in cursor.fetchall()
+        ]
+    except ValueError:
+        raise ValidationError("Invalid exact numeric readback from SQL Server.") from None
+    return columns, len(rows), rows
+
+
+def read_destination(schema, table, *, case=STANDARD_TYPES):
     with closing(connect_sqlserver()) as conn, closing(conn.cursor()) as cursor:
         cursor.execute("SELECT DB_NAME(), ORIGINAL_LOGIN()")
         database, account = cursor.fetchone()
@@ -185,6 +246,8 @@ def read_destination(schema, table):
             return None
 
         qualified = f"[{schema}].[{table}]"
+        if case.numeric_fixture is not None:
+            return read_numeric_destination(cursor, qualified, columns, case)
         if "id" not in columns:
             cursor.execute(f"SELECT COUNT_BIG(*) FROM {qualified}")
             return columns, cursor.fetchone()[0], []
@@ -275,6 +338,23 @@ def value_difference(name, source, target, actual_column, *, case=STANDARD_TYPES
     if source is None or target is None:
         return "NULL mismatch" if source is not target else None
     kind = case.columns[name][0]
+    if kind in EXACT_TYPES:
+        if type(source) not in (int, Decimal) or not Decimal(source).is_finite():
+            return "invalid exact source representation"
+        if actual_type in FLOAT_MAX:
+            return "approximate destination for exact value"
+    if case.numeric_fixture is not None:
+        if kind in FLOAT_MAX:
+            if actual_type not in FLOAT_MAX:
+                return "unexpected floating-point destination type"
+            return floating_difference(source, target, actual_type, case.float_relative_tolerances[kind])
+        declaration = next(column.declaration for column in case.numeric_fixture.columns if column.name == name)
+        source_bits = MYSQL_INTEGER_BITS.get(declaration.split()[0])
+        if actual_type in INTEGER_RANGES:
+            return integer_difference(source, target, actual_type, source_bits=source_bits)
+        if actual_type == "decimal":
+            return decimal_difference(source, target, precision, scale, source_bits=source_bits)
+        return "unexpected exact numeric destination type"
     if actual_type in INTEGER_RANGES:
         if type(target) is not int:
             return "integer representation mismatch"
@@ -334,6 +414,8 @@ def compare_rows(checks, source_rows, target_count, target_rows, columns, *, cas
         checks.check("rows", False, "SQL Server row count must be a non-negative integer.")
     elif case.row_id in columns and target_count != len(target_rows):
         checks.check("rows", False, "SQL Server row count disagrees with the supplied rows.")
+    elif case.numeric_fixture is not None and target_count > len(source_rows):
+        checks.check("rows", False, "SQL Server has more rows than the numeric fixture.")
     else:
         checks.check("rows", len(source_rows) == target_count,
                      f"MySQL has {len(source_rows)} rows, SQL Server has {target_count}.")
@@ -366,7 +448,17 @@ def compare_case(checks, case, columns, target_count, target_rows, *, verified_s
     if not isinstance(columns, Mapping):
         checks.check("schema", False, "SQL Server columns must be a mapping.")
         return
-    source_rows = case.expected_rows if verified_source_rows is None else verified_source_rows
+    if case.numeric_fixture is not None:
+        fixture = case.numeric_fixture
+        if verified_source_rows is not None:
+            try:
+                verify_numeric_rows(fixture, verified_source_rows)
+            except FixtureError as exc:
+                checks.check("source fixture", False, str(exc))
+                return
+        source_rows = fixture.row_dicts(fixture.rows)
+    else:
+        source_rows = case.expected_rows if verified_source_rows is None else verified_source_rows
     compare_schema(checks, columns, case=case)
     compare_rows(checks, source_rows, target_count, target_rows, columns, case=case)
 
@@ -389,29 +481,53 @@ def safe_error(phase, exc):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--schema", default="dbo", type=identifier)
-    parser.add_argument("--table", default=TABLE, type=identifier)
+    parser.add_argument("--table", type=identifier)
+    parser.add_argument("--case", choices=NUMERIC_CASES)
+    parser.add_argument("--source-only", action="store_true")
     args = parser.parse_args()
+    case = NUMERIC_CASES.get(args.case, STANDARD_TYPES)
+    fixture = case.numeric_fixture
+    if fixture is not None and not args.source_only and (args.schema != "dbo" or args.table is None):
+        parser.error("Numeric destination validation requires --table and the dbo schema.")
+    if args.source_only and args.table is not None:
+        parser.error("--source-only cannot be used with --table.")
+    table = args.table or TABLE
     checks = Checks()
     phase = "MySQL source"
     try:
-        source_rows = read_source()
+        if fixture is None:
+            source_rows = read_source()
+            source_table = TABLE
+        else:
+            source_rows = read_numeric_source(fixture)
+            source_table = fixture.table
         checks.check("tables", True, "")
         checks.check("source fixture", True, "")
-        print(f"MySQL {DATABASE}.{TABLE}: verified schema and {len(source_rows)} fixture row(s).")
+        print(f"MySQL {DATABASE}.{source_table}: verified schema and {len(source_rows)} fixture row(s).")
+        if fixture is not None and fixture.predicted_rejection is not None:
+            print(f"Predicted rejection probe: {fixture.predicted_rejection}. "
+                  "Empirical rejection requires a reviewed live trial.")
+        if args.source_only:
+            return checks.finish()
         phase = "SQL Server destination"
-        destination = read_destination(args.schema, args.table)
-        qualified = f"{DATABASE}.{args.schema}.{args.table}"
+        if fixture is None:
+            destination = read_destination(args.schema, table)
+        else:
+            destination = read_destination(args.schema, table, case=case)
+        qualified = f"{DATABASE}.{args.schema}.{table}"
         checks.check("tables", destination is not None,
                      f"SQL Server destination table {qualified} was not found or is not visible.")
         if destination is None:
             print("Destination schema, row and value checks skipped.")
         else:
             columns, count, target_rows = destination
-            print(f"SQL Server {qualified}: {count} row(s).")
+            minimum = "at least " if fixture is not None and count > len(case.expected_rows) else ""
+            print(f"SQL Server {qualified}: {minimum}{count} row(s).")
             phase = "comparison"
-            compare_case(checks, STANDARD_TYPES, columns, count, target_rows,
+            compare_case(checks, case, columns, count, target_rows,
                          verified_source_rows=source_rows)
-            print("Floating-point relative tolerances: REAL 2^-24, FLOAT(53) 2^-52.")
+            if any(column[0] in FLOAT_MAX for column in case.columns.values()):
+                print("Floating-point relative tolerances: REAL 2^-24, FLOAT(53) 2^-52.")
         return checks.finish()
     except FixtureError as exc:
         checks.check("source fixture", False, str(exc))
