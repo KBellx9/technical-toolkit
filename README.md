@@ -13,6 +13,13 @@ problems encountered in practice.
   the transfer of data from MySQL to Microsoft SQL
   Server using MySQL Connector/NET.
 
+### AI-assisted data review
+
+- [Data science reviewer](docs/data-science-reviewer.md) independently reviews data
+  implementations, proposed operations, validation, and evidence. The guide
+  covers the qualified two-session handoff, explicit policy restoration,
+  and the remaining sandbox and technical qualification stages.
+
 ## Purpose
 
 This repository serves as a centralized resource for
