@@ -42,7 +42,7 @@ data type mappings using Microsoft's migration tools.
 
 ## Resource Management
 
-- Use the [systematic-troubleshooting definitions](.agents/skills/systematic-troubleshooting/SKILL.md#count-work-consistently)
+- Use the [systematic-troubleshooting definitions](../../.agents/skills/systematic-troubleshooting/SKILL.md#count-work-consistently)
   for attempts, retries, diagnostic tests, and testing iterations.
 - Execute tests sequentially.
 - Maintain no more than two simultaneous database

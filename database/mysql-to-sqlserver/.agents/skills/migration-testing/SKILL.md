@@ -22,7 +22,7 @@ Read the project `AGENTS.md` for authorization and `README.md` and `test_results
   independent verification. Stop before writing to an existing object if
   its write safety cannot be established. Obtain explicit approval before
   changing an approved verification requirement or its timing.
-- Apply the [systematic-troubleshooting definitions](../systematic-troubleshooting/SKILL.md#count-work-consistently).
+- Apply the [systematic-troubleshooting definitions](../../../../../.agents/skills/systematic-troubleshooting/SKILL.md#count-work-consistently).
   Count each requested preflight or execution launch as a separate
   attempt. Preflight, execution, and validation can form one testing
   iteration when they evaluate the same planned trial. Report outstanding
